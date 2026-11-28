@@ -27,20 +27,17 @@ class SourceInventoryTests(unittest.TestCase):
 
     def test_checked_in_inventory_drives_sources_archives_and_submodules(self):
         inventory = load_inventory(REPO_ROOT)
+        workspace = tomllib.loads((REPO_ROOT / "Cargo.toml").read_text(encoding="utf-8"))
+        package_names = set()
+        for member in workspace["workspace"]["members"]:
+            with (REPO_ROOT / member / "Cargo.toml").open("rb") as manifest:
+                package_names.add(tomllib.load(manifest)["package"]["name"])
 
         self.assertEqual(inventory.schema, "dear-imgui-maintained-sources-v3")
         self.assertEqual(inventory.wasm_import_module, "imgui-sys-v1")
         self.assertEqual(
             {source.crate_name for source in inventory.sources},
-            {
-                dependency.get("package", dependency_name)
-                for dependency_name, dependency in tomllib.loads(
-                    (REPO_ROOT / "Cargo.toml").read_text(encoding="utf-8")
-                )["workspace"]["dependencies"].items()
-                if isinstance(dependency, dict)
-                and dependency.get("path")
-                and dependency.get("package", dependency_name).endswith("-sys")
-            },
+            {name for name in package_names if name.endswith("-sys")},
         )
         self.assertIn(
             "third-party/cimguizmo/ImGuizmo/src/ImGuizmo.cpp",

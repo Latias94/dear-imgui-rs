@@ -247,23 +247,18 @@ struct Validation {
     private_count: usize,
 }
 
-struct CatalogEntry {
-    package: String,
-    directory: PathBuf,
-}
-
 fn validate_graph(graph: &Graph, root: &DocumentMut) -> Result<Validation> {
     let version = workspace_version(root, &graph.root_manifest)?;
     let requirement = release_requirement(&version)?;
     let expected_private = &graph.release_policy.private_packages;
-    let mut publishable_by_directory = BTreeMap::new();
+    let mut publishable_count = 0;
     let mut private_count = 0;
-    let mut names = BTreeSet::new();
+    let mut member_names = BTreeSet::new();
     let mut core_is_publishable = false;
 
     for member in &graph.members {
         ensure!(
-            names.insert(member.name.as_str()),
+            member_names.insert(member.name.as_str()),
             "duplicate package name: {}",
             member.name
         );
@@ -281,7 +276,7 @@ fn validate_graph(graph: &Graph, root: &DocumentMut) -> Result<Validation> {
                 "publishable package {} must use package.version.workspace = true",
                 member.name
             );
-            publishable_by_directory.insert(member.directory.clone(), member.name.clone());
+            publishable_count += 1;
         } else {
             private_count += 1;
             let expected = expected_private
@@ -317,10 +312,14 @@ fn validate_graph(graph: &Graph, root: &DocumentMut) -> Result<Validation> {
         .and_then(|item| item.get("dependencies"))
         .and_then(Item::as_table)
         .context("root Cargo.toml is missing [workspace.dependencies]")?;
-    let mut catalog = BTreeMap::new();
     let mut catalog_directories = BTreeSet::new();
     for (key, item) in dependencies.iter() {
+        let package = dependency_string(item, "package").unwrap_or(key);
         let Some(relative_path) = dependency_string(item, "path") else {
+            ensure!(
+                key != "build-support" && !member_names.contains(package),
+                "workspace dependency {key} must specify its local workspace path"
+            );
             continue;
         };
         ensure!(
@@ -334,13 +333,17 @@ fn validate_graph(graph: &Graph, root: &DocumentMut) -> Result<Validation> {
             catalog_directories.insert(directory.clone()),
             "workspace dependency path is duplicated: {relative_path}"
         );
-        let expected_package = publishable_by_directory.get(&directory).with_context(|| {
-            format!("workspace dependency {key} path does not identify a publishable member")
-        })?;
-        let package = dependency_string(item, "package").unwrap_or(key);
+        let member = graph
+            .members
+            .iter()
+            .find(|member| member.publishable && member.directory == directory)
+            .with_context(|| {
+                format!("workspace dependency {key} path does not identify a publishable member")
+            })?;
         ensure!(
-            package == expected_package,
-            "workspace dependency {key} names {package}, but its path contains {expected_package}"
+            package == member.name,
+            "workspace dependency {key} names {package}, but its path contains {}",
+            member.name
         );
         if package == "dear-imgui-build-support" {
             ensure!(
@@ -381,70 +384,28 @@ fn validate_graph(graph: &Graph, root: &DocumentMut) -> Result<Validation> {
                 "workspace dependency {key} has forbidden root field {field}; consumer features belong in member manifests"
             );
         }
-        catalog.insert(
-            key.to_owned(),
-            CatalogEntry {
-                package: package.to_owned(),
-                directory,
-            },
-        );
-    }
-    ensure!(
-        catalog.len() == publishable_by_directory.len(),
-        "root release catalog must contain one entry per publishable package (expected {}, found {})",
-        publishable_by_directory.len(),
-        catalog.len()
-    );
-    for (directory, package) in &publishable_by_directory {
-        ensure!(
-            catalog_directories.contains(directory),
-            "publishable package {package} is missing from the root release catalog"
-        );
     }
 
-    let package_names = catalog
-        .values()
-        .map(|entry| entry.package.as_str())
-        .collect::<BTreeSet<_>>();
-    let directories = catalog
-        .values()
-        .map(|entry| entry.directory.clone())
-        .collect::<BTreeSet<_>>();
     let mut edge_count = 0;
     for member in &graph.members {
-        edge_count += scan_manifest_dependencies(
-            member.document.as_table(),
-            &member.directory,
-            &member.name,
-            &catalog,
-            &package_names,
-            &directories,
-        )?;
+        edge_count += scan_manifest_dependencies(member, dependencies, &graph.members)?;
     }
     Ok(Validation {
         version,
         edge_count,
-        publishable_count: publishable_by_directory.len(),
+        publishable_count,
         private_count,
     })
 }
 
 fn scan_manifest_dependencies(
-    table: &Table,
-    member_directory: &Path,
-    member_name: &str,
-    catalog: &BTreeMap<String, CatalogEntry>,
-    package_names: &BTreeSet<&str>,
-    directories: &BTreeSet<PathBuf>,
+    member: &Member,
+    workspace_dependencies: &Table,
+    members: &[Member],
 ) -> Result<usize> {
-    let mut count = scan_dependency_sections(
-        table,
-        member_directory,
-        member_name,
-        catalog,
-        package_names,
-        directories,
-    )?;
+    let table = member.document.as_table();
+    let member_name = &member.name;
+    let mut count = scan_dependency_sections(table, member, workspace_dependencies, members)?;
     let Some(targets) = table.get("target") else {
         return Ok(count);
     };
@@ -455,26 +416,18 @@ fn scan_manifest_dependencies(
         let target_table = item
             .as_table()
             .with_context(|| format!("{member_name} has a non-table [target.{target}] section"))?;
-        count += scan_dependency_sections(
-            target_table,
-            member_directory,
-            member_name,
-            catalog,
-            package_names,
-            directories,
-        )?;
+        count += scan_dependency_sections(target_table, member, workspace_dependencies, members)?;
     }
     Ok(count)
 }
 
 fn scan_dependency_sections(
     table: &Table,
-    member_directory: &Path,
-    member_name: &str,
-    catalog: &BTreeMap<String, CatalogEntry>,
-    package_names: &BTreeSet<&str>,
-    directories: &BTreeSet<PathBuf>,
+    member: &Member,
+    workspace_dependencies: &Table,
+    members: &[Member],
 ) -> Result<usize> {
+    let member_name = &member.name;
     let mut count = 0;
     for section in DEPENDENCY_SECTIONS {
         let Some(item) = table.get(section) else {
@@ -484,36 +437,46 @@ fn scan_dependency_sections(
             .as_table()
             .with_context(|| format!("{member_name} has a non-table [{section}] section"))?;
         for (dependency_key, dependency) in dependencies.iter() {
-            let declared_package =
-                dependency_string(dependency, "package").unwrap_or(dependency_key);
+            let root_dependency = workspace_dependencies.get(dependency_key);
+            let inherits = dependency_bool(dependency, "workspace") == Some(true);
+            ensure!(
+                !inherits || root_dependency.is_some(),
+                "{member_name}:{dependency_key} inherits a missing [workspace.dependencies] entry"
+            );
+            let source = root_dependency.filter(|_| inherits).unwrap_or(dependency);
+            let declared_package = dependency_string(source, "package").unwrap_or(dependency_key);
             let path_is_internal = dependency_string(dependency, "path")
-                .map(|path| fs::canonicalize(member_directory.join(path)))
+                .map(|path| fs::canonicalize(member.directory.join(path)))
                 .transpose()
                 .with_context(|| format!("canonicalize {member_name}:{dependency_key} path"))?
-                .is_some_and(|path| directories.contains(&path));
-            let internal = catalog.contains_key(dependency_key)
-                || package_names.contains(declared_package)
-                || path_is_internal;
-            if internal {
-                count += 1;
-                ensure!(
-                    catalog.contains_key(dependency_key),
-                    "{member_name}:{dependency_key} bypasses its root catalog alias"
-                );
-                ensure!(
-                    dependency_bool(dependency, "workspace") == Some(true),
-                    "{member_name}:{dependency_key} must inherit the root workspace dependency"
-                );
-                let overlay = dependency.as_table_like().with_context(|| {
-                    format!("{member_name}:{dependency_key} must use workspace = true")
-                })?;
-                for (field, _) in overlay.iter() {
-                    ensure!(
-                        matches!(field, "workspace" | "optional" | "features"),
-                        "{member_name}:{dependency_key} may only overlay optional/features; found {field}"
-                    );
-                }
+                .is_some_and(|path| members.iter().any(|member| member.directory == path));
+            let in_catalog =
+                root_dependency.is_some_and(|item| dependency_string(item, "path").is_some());
+            let internal = in_catalog
+                || dependency_key == "build-support"
+                || path_is_internal
+                || members.iter().any(|member| member.name == declared_package);
+            if !internal {
+                continue;
             }
+            ensure!(
+                in_catalog,
+                "{member_name}:{dependency_key} requires a matching [workspace.dependencies] entry for its internal package"
+            );
+            ensure!(
+                inherits,
+                "{member_name}:{dependency_key} must inherit the root workspace dependency"
+            );
+            let overlay = dependency.as_table_like().with_context(|| {
+                format!("{member_name}:{dependency_key} must use workspace = true")
+            })?;
+            for (field, _) in overlay.iter() {
+                ensure!(
+                    matches!(field, "workspace" | "optional" | "features"),
+                    "{member_name}:{dependency_key} may only overlay optional/features; found {field}"
+                );
+            }
+            count += 1;
         }
     }
     Ok(count)
@@ -1029,7 +992,7 @@ xtask = {{ path = \"xtask\", version = \"0.1.0\" }}\n\
     }
 
     #[test]
-    fn rejects_member_drift_and_catalog_omission() {
+    fn rejects_member_version_drift() {
         let fixture = Fixture::new();
         let manifest = &fixture.manifests[0];
         fs::write(
@@ -1045,21 +1008,103 @@ xtask = {{ path = \"xtask\", version = \"0.1.0\" }}\n\
                 .to_string()
                 .contains("version.workspace")
         );
+    }
 
+    #[test]
+    fn publishable_member_needs_a_catalog_entry_only_if_consumed() {
         let fixture = Fixture::new();
         let root = fixture.root_manifest();
-        let source = fs::read_to_string(&root)
+        let mut document = fs::read_to_string(&root)
             .unwrap()
-            .lines()
-            .filter(|line| !line.starts_with("pkg-24 ="))
-            .collect::<Vec<_>>()
-            .join("\n");
-        fs::write(root, source).unwrap();
+            .parse::<DocumentMut>()
+            .unwrap();
+        let catalog = document["workspace"]["dependencies"]
+            .as_table_mut()
+            .unwrap();
+        catalog.remove("pkg-24").unwrap();
+        fs::write(&root, document.to_string()).unwrap();
+
+        let target = Version::parse("0.17.0").unwrap();
+        let plan = Plan::build(fixture.root(), target.clone()).unwrap();
+        assert_eq!(plan.publishable_count, 27);
+        assert_eq!(plan.edge_count, 4);
+        assert!(!plan.updated_root.contains("pkg-24 ="));
+
+        let manifest = &fixture.manifests[1];
+        let source = fs::read_to_string(manifest).unwrap();
+        for dependency in [
+            "pkg-24.workspace = true",
+            "pkg-24 = \"0.16.0\"",
+            "renamed = { package = \"pkg-24\", version = \"0.16.0\" }",
+            "renamed = { path = \"../p24\", version = \"0.16.0\" }",
+        ] {
+            fs::write(
+                manifest,
+                format!("{source}\n[dependencies]\n{dependency}\n"),
+            )
+            .unwrap();
+            let error = Plan::build(fixture.root(), target.clone()).unwrap_err();
+            assert!(
+                error.to_string().contains("[workspace.dependencies]"),
+                "{dependency}: {error:#}"
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_missing_or_registry_only_catalog_alias() {
+        let fixture = Fixture::new();
+        let root = fixture.root_manifest();
+        let source = fs::read_to_string(&root).unwrap();
+        let mut document = source.parse::<DocumentMut>().unwrap();
+        let catalog = document["workspace"]["dependencies"]
+            .as_table_mut()
+            .unwrap();
+        let mut alias = catalog.remove("build-support").unwrap();
+        fs::write(&root, document.to_string()).unwrap();
+
+        let target = Version::parse("0.17.0").unwrap();
+        let error = Plan::build(fixture.root(), target.clone()).unwrap_err();
         assert!(
-            Plan::build(fixture.root(), Version::parse("0.17.0").unwrap())
-                .unwrap_err()
+            error
                 .to_string()
-                .contains("one entry per publishable package")
+                .contains("pkg-00:build-support inherits a missing")
+        );
+
+        alias.as_inline_table_mut().unwrap().remove("path").unwrap();
+        for entry in [alias, toml_edit::value("0.16.0")] {
+            document["workspace"]["dependencies"]["build-support"] = entry;
+            fs::write(&root, document.to_string()).unwrap();
+            let error = Plan::build(fixture.root(), target.clone()).unwrap_err();
+            assert!(
+                error
+                    .to_string()
+                    .contains("must specify its local workspace path")
+            );
+        }
+    }
+
+    #[test]
+    fn inherited_external_alias_can_share_a_workspace_member_name() {
+        let fixture = Fixture::new();
+        let root = fixture.root_manifest();
+        let source = fs::read_to_string(&root).unwrap().replace(
+            "pkg-24 = { version = \"0.16.0\", path = \"members/p24\" }",
+            "pkg-24 = { package = \"external-crate\", version = \"1\" }",
+        );
+        fs::write(root, source).unwrap();
+        let member = &fixture.manifests[0];
+        let source = fs::read_to_string(member)
+            .unwrap()
+            .replace("pkg-01.workspace = true", "pkg-24.workspace = true");
+        fs::write(member, source).unwrap();
+
+        let plan = Plan::build(fixture.root(), Version::parse("0.17.0").unwrap()).unwrap();
+        assert_eq!(plan.publishable_count, 27);
+        assert_eq!(plan.edge_count, 3);
+        assert!(
+            plan.updated_root
+                .contains("package = \"external-crate\", version = \"1\"")
         );
     }
 
