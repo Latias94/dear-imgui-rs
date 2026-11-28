@@ -55,7 +55,7 @@ supports `?` from all four families. `Error::source()` retains the underlying er
 | `ContextAttachmentError`, `ContextAttachmentDetachError`, `ContextPlatformAttachmentReleaseError` | Use `ContextError` directly. For example, `MissingPlatform` becomes `MissingPlatformAttachment`, and `RendererActive` becomes `RendererAttachmentActive`. |
 | `ContextAttachmentTeardownError`, `ContextPlatformWindowTeardownError`, `NativeWindowIdentityExhausted` | Use `ContextError`. For attachment hook diagnostics, use `ContextError::attachment_teardown`. Explicit teardown exposes `PlatformWindowTeardownPreflight` or `PlatformWindowTeardownPostflight` when an attachment reports a failure. |
 | `SystemClipboardError`, `ImePreeditError`, `WindowKeyError` | Use the clipboard, IME, and window identity variants of `ContextError`. |
-| `DockspaceError`, `WindowClassError` | Dockspace failures are direct `ContextError` variants. Window class validation returns `ContextError::WindowClass(WindowClassKind)`. A dockspace can report the same kind as `InvalidWindowClass`. |
+| `DockspaceError`, `WindowClassError` | Dockspace failures are direct `ContextError` variants. Window class validation and dockspace creation both report invalid classes as `ContextError::InvalidWindowClass(WindowClassKind)`. |
 | `IniSessionDateError`, `IniSettingsRetentionError`, `NumericFormatError` | Use `ContextError`. Match the calendar error through `IniSessionDate(IniDateKind)` and the format error through `NumericFormat(NumericFormatKind)`. `NumericFormatKind::byte_offset()` identifies where the format failed. |
 | `SnapshotError`, `SnapshotCommitError`, `RendererConsumerError`, `RendererRenderStateGuardError` | Match `FrameError` directly. For example, `SnapshotError::Consumer(RendererConsumerError::ConsumerDraining)` becomes `FrameError::ConsumerDraining`. |
 | `TextureDataError`, `ManagedTextureError`, `ManagedTextureMutationError`, `TextureFeedbackError` | Match `TextureError` directly. The old `Data` and `Access` wrappers are removed. Frame operations that fail on a texture return `FrameError::Texture(TextureError)`. |
@@ -93,6 +93,7 @@ return `BackendError`. Replace `AshRenderStateAccessError`, `GlowRenderStateAcce
 | Choosing an allocator through Cargo features | Use `with_default_allocator`, `with_gpu_allocator`, or `with_vk_mem_allocator`. The built-in allocator is always available and both optional allocators can be enabled together. |
 | Choosing Winit or SDL3 at Cargo feature resolution | Enable either or both features, then attach the route for the Context's platform owner. |
 | sRGB transfer applied to the combined fragment color | The shader decodes the interpolated vertex tint before modulation. Use an sRGB image view for sRGB-encoded application textures. |
+| Setting `Options::color_gamma_override` | Pass `None` to select automatic gamma or `Some(gamma)` with a finite exponent greater than zero. The renderer constructors return `RendererError::InvalidRenderState` for an invalid exponent. |
 | Preparing textures after acquiring a swapchain image | Prepare before acquisition. If the upload ring returns `VK_NOT_READY` as the only fault, skip the frame and retry on the next redraw. |
 | Requiring explicit synchronous `shutdown` to release a single-viewport renderer | Drop the renderer while the Vulkan device, queue, command pool, and loader are live. Use `shutdown` to receive cleanup errors and reset the Context immediately. |
 
@@ -102,6 +103,10 @@ return `BackendError`. Replace `AshRenderStateAccessError`, `GlowRenderStateAcce
 | --- | --- |
 | Retaining a Glow renderer until explicit shutdown | Use `GlowRenderer::with_owned_context` with a native owner that can make the original GL context current. The renderer releases its GL objects on drop. Applications using a borrowed context still call `shutdown` or `shutdown_with_context` with the correct context current. |
 | Approximating sRGB transfer in the vertex shader | The fragment shader decodes the interpolated vertex tint before modulation. Use an sRGB texture format for application textures containing sRGB-encoded RGB. |
+| Calling `GlowRenderer::set_color_gamma_override` as an infallible setter | Handle its `RenderResult<()>`. A non-finite or non-positive exponent returns `RenderError::InvalidColorGamma` and preserves the previous override. |
+
+The viewport runtime reports the same error as
+`GlowViewportError::Renderer(RenderError::InvalidColorGamma(_))`.
 
 ## SDL3 and Bevy
 

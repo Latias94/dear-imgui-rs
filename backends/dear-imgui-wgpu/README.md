@@ -131,13 +131,12 @@ See `wgpu_rtt_gameview` for a runnable linear/nearest switching example.
 ## Native multi-viewport
 
 The Winit and SDL3 integrations use one shared owning renderer core with platform-specific route
-types. Select exactly one platform adapter:
+types. Enable the feature for each platform you use.
 
 - `multi-viewport-winit`
 - `multi-viewport-sdl3`
 
-They are mutually exclusive and native-only. The selected feature enables
-`dear-imgui-rs/multi-viewport`; do not enable both routes through `--all-features`.
+Both features can be enabled in a native build. Each enables `dear-imgui-rs/multi-viewport`.
 
 Secondary windows need the `Instance` and `Adapter` that created the renderer's `Device`. Keep
 them in `WgpuInitInfo`, enable the owning platform backend first, and then move the renderer into
@@ -202,6 +201,15 @@ fails, the backend requests closure of only the affected viewport and reports th
 WGPU exposes Device loss separately through an application-owned, single-slot callback; if that
 callback fires, recreate the Device, Queue, renderer, and all GPU resources before reattaching the
 viewport route.
+
+### All-feature tests on Windows
+
+Build the tests with `cargo test -p dear-imgui-wgpu --all-features --no-run`. If `SDL3.dll` is
+in `target/debug`, prepend that directory to `PATH`. For a cached source build, the DLL may be
+under `target/debug/build/sdl3-sys-*/out/bin` or `target/debug/build/sdl3-sys/*/out/bin`.
+Use the `bin` directory under the `DEP_SDL3_OUT_DIR` reported by Cargo for that build. Replace
+`target` with your `CARGO_TARGET_DIR` if configured. Then run
+`cargo nextest run -p dear-imgui-wgpu --all-features`.
 
 ### Native discard teardown validation
 
