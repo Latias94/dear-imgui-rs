@@ -440,6 +440,25 @@ fn runtime_texture_entry_fails_closed_on_core_drift() {
 }
 
 #[test]
+fn runtime_reports_invalid_color_gamma() {
+    let _guard = test_guard();
+    let mut context = Context::create();
+    let _platform = attach_test_platform(&mut context);
+    let renderer = test_renderer(&mut context, Some(fake_gl()), false);
+    let mut runtime = unsafe { GlowViewportRuntime::attach(&mut context, renderer) }.unwrap();
+
+    runtime.set_color_gamma_override(Some(2.2)).unwrap();
+    assert!(matches!(
+        runtime.set_color_gamma_override(Some(0.0)),
+        Err(GlowViewportError::Renderer(RenderError::InvalidColorGamma(
+            0.0
+        )))
+    ));
+    runtime.set_color_gamma_override(None).unwrap();
+    runtime.shutdown(&mut context).unwrap();
+}
+
+#[test]
 fn runtime_external_texture_lifecycle_never_deletes_application_resources() {
     let _guard = test_guard();
     DELETED_TEXTURES.store(0, Ordering::SeqCst);

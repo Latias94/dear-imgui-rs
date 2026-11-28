@@ -235,12 +235,12 @@ void main()
         } else {
             ("in", "out vec4 Out_Color;", "Out_Color", "texture")
         };
-        let precision = if is_legacy {
-            "#ifdef GL_ES\n    precision mediump float;\n#endif"
+        let (precision, gamma_precision) = if is_legacy {
+            ("#ifdef GL_ES\n    precision mediump float;\n#endif", "")
         } else if version.contains("es") {
-            "precision mediump float;"
+            ("precision mediump float;", "highp ")
         } else {
-            ""
+            ("", "")
         };
 
         format!(
@@ -251,14 +251,14 @@ uniform sampler2D Texture;
 {input} vec4 Frag_Color;
 {output_decl}
 uniform bool DecodeVertexSrgb;
-uniform float ColorGamma;
+uniform {gamma_precision}float ColorGamma;
 
 float srgb_to_linear(float channel)
 {{
     channel = max(channel, 0.0);
-    return channel <= {SRGB_DECODE_THRESHOLD}
-        ? channel / {SRGB_LINEAR_DIVISOR}
-        : pow((channel + {SRGB_OFFSET}) / {SRGB_SCALE}, {SRGB_EXPONENT});
+    return channel <= {SRGB_DECODE_THRESHOLD:?}
+        ? channel / {SRGB_LINEAR_DIVISOR:?}
+        : pow((channel + {SRGB_OFFSET:?}) / {SRGB_SCALE:?}, {SRGB_EXPONENT:?});
 }}
 
 void main()
@@ -555,7 +555,7 @@ mod tests {
     use glow::HasContext;
 
     use super::{Shaders, test_support::*};
-    use crate::{GlVersion, InitError};
+    use crate::{GlVersion, GlslVersion, InitError};
 
     fn version() -> GlVersion {
         GlVersion {
@@ -563,6 +563,18 @@ mod tests {
             minor: 3,
             is_es: false,
         }
+    }
+
+    #[test]
+    fn es_shader_keeps_full_precision_for_the_color_gamma() {
+        let es = GlslVersion::for_gl_version(GlVersion {
+            is_es: true,
+            ..version()
+        });
+        assert!(Shaders::fragment_shader_source(&es).contains("uniform highp float ColorGamma;"));
+
+        let desktop = GlslVersion::for_gl_version(version());
+        assert!(Shaders::fragment_shader_source(&desktop).contains("uniform float ColorGamma;"));
     }
 
     #[test]

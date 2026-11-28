@@ -182,11 +182,24 @@ impl GlowRenderer {
     }
 
     /// Override the color gamma applied to ImGui vertex colors.
+    ///
     /// Pass `Some(gamma)` to select a custom power curve, or `Some(1.0)` to pass colors through.
     /// The default `None` uses IEC 61966-2-1 sRGB decoding when framebuffer sRGB is enabled and
     /// passes vertex colors through otherwise. The shader applies the curve to interpolated RGB.
-    pub fn set_color_gamma_override(&mut self, gamma: Option<f32>) {
-        self.color_gamma_override = gamma;
+    /// Subnormal exponents are rounded up to [`f32::MIN_POSITIVE`] for shaders that flush them to zero.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`RenderError::InvalidColorGamma`] if the exponent is non-finite or non-positive.
+    /// The current override is preserved on error.
+    pub fn set_color_gamma_override(&mut self, gamma: Option<f32>) -> RenderResult<()> {
+        if let Some(gamma) = gamma
+            && (!gamma.is_finite() || gamma <= 0.0)
+        {
+            return Err(RenderError::InvalidColorGamma(gamma));
+        }
+        self.color_gamma_override = gamma.map(|gamma| gamma.max(f32::MIN_POSITIVE));
+        Ok(())
     }
 
     /// Set clear color for secondary viewports when multi-viewport is enabled.
@@ -608,6 +621,35 @@ mod tests {
         renderer.gl_version.is_es = false;
         renderer.set_framebuffer_srgb_enabled(true).unwrap();
         assert!(renderer.framebuffer_srgb);
+    }
+
+    #[test]
+    fn invalid_gamma_leaves_the_previous_override_in_place() {
+        let mut renderer = renderer_with_existing_buffers();
+        renderer.set_color_gamma_override(Some(2.2)).unwrap();
+        assert_eq!(renderer.color_gamma_override, Some(2.2));
+
+        for gamma in [0.0, -0.0, -2.0, f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            assert!(matches!(
+                renderer.set_color_gamma_override(Some(gamma)),
+                Err(RenderError::InvalidColorGamma(_))
+            ));
+            assert_eq!(renderer.color_gamma_override, Some(2.2));
+        }
+
+        renderer.set_color_gamma_override(Some(1.0)).unwrap();
+        assert_eq!(renderer.color_gamma_override, Some(1.0));
+        renderer.set_color_gamma_override(None).unwrap();
+        assert_eq!(renderer.color_gamma_override, None);
+    }
+
+    #[test]
+    fn subnormal_gamma_stays_positive_in_the_shader() {
+        let mut renderer = renderer_with_existing_buffers();
+        renderer
+            .set_color_gamma_override(Some(f32::MIN_POSITIVE / 2.0))
+            .unwrap();
+        assert_eq!(renderer.color_gamma_override, Some(f32::MIN_POSITIVE));
     }
 
     #[test]

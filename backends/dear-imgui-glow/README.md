@@ -252,8 +252,9 @@ output and the linear clear color. Glow restores the prior `GL_FRAMEBUFFER_SRGB`
 draw. OpenGL ES and WebGL return `RenderError::FramebufferSrgbUnsupported` when enabling that
 desktop state.
 
-`set_color_gamma_override(Some(gamma))` selects a custom power curve for interpolated vertex RGB.
-Use `Some(1.0)` for pass-through and `None` for the default behavior.
+`set_color_gamma_override(Some(gamma))?` selects a custom power curve for interpolated vertex RGB.
+Supply a finite `gamma` greater than zero. Use `Some(1.0)` for pass-through and `None` for the
+default behavior.
 
 ## Notes
 

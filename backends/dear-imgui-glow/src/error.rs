@@ -181,6 +181,10 @@ pub enum RenderError {
     #[error("GL_FRAMEBUFFER_SRGB control is unavailable on OpenGL ES and WebGL contexts")]
     FramebufferSrgbUnsupported,
 
+    /// The vertex-color power exponent is outside its valid range.
+    #[error("vertex-color gamma must be finite and greater than zero, got {0:?}")]
+    InvalidColorGamma(f32),
+
     /// Renderer was destroyed
     #[error("Renderer was destroyed")]
     RendererDestroyed,

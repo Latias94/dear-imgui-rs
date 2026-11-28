@@ -449,18 +449,15 @@ needs preservation must own a different composition path rather than relying on 
 
 ## sRGB / Gamma
 
-This backend follows the same approach as the WGPU backend in this repo:
+Vertex RGB stays encoded through interpolation. For an sRGB main target such as
+`VK_FORMAT_B8G8R8A8_SRGB`, set `Options::framebuffer_srgb = true`. The fragment shader then decodes
+the vertex tint with the IEC 61966-2-1 curve before multiplying by the sampled texture. Use an
+sRGB image view for application textures with sRGB-encoded RGB so sampling decodes their colors.
+The renderer uses `vk::Format::R8G8B8A8_UNORM` for internally managed textures.
 
-- ImGui colors/texels are treated as sRGB values stored in UNORM formats.
-- When rendering into an sRGB framebuffer, the fragment shader applies `pow(color.rgb, 2.2)` to
-  convert to linear before output (so the sRGB render target can encode correctly).
-
-If your swapchain/render target uses an sRGB format (e.g. `VK_FORMAT_B8G8R8A8_SRGB`), set
-`Options::framebuffer_srgb = true`.
-
-Note: internally managed textures default to `vk::Format::R8G8B8A8_UNORM` (not `*_SRGB`) to keep
-this behavior consistent. If you register an external sampled image backed by an `*_SRGB` format,
-the shader gamma path will not match (you'll effectively decode twice).
+Set `Options::color_gamma_override = Some(gamma)` to use a custom power curve on the vertex tint.
+The constructors require a finite exponent greater than zero. Use `Some(1.0)` for pass-through
+or `None` to use the target's sRGB setting.
 
 ## Compatibility
 

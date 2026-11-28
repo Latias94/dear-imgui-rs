@@ -1115,10 +1115,13 @@ impl GlowViewportRuntime {
     }
 
     /// Overrides the vertex-color gamma used by the renderer.
+    ///
+    /// An invalid exponent returns [`GlowViewportError::Renderer`] with
+    /// [`RenderError::InvalidColorGamma`] and preserves the current override. See
+    /// [`GlowRenderer::set_color_gamma_override`] for the accepted values.
     pub fn set_color_gamma_override(&self, gamma: Option<f32>) -> Result<(), GlowViewportError> {
         self.control.with_renderer_mut(|renderer| {
-            renderer.set_color_gamma_override(gamma);
-            Ok(())
+            renderer.set_color_gamma_override(gamma).map_err(Into::into)
         })
     }
 

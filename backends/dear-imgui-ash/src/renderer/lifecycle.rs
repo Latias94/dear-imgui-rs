@@ -166,6 +166,13 @@ impl AshRenderer {
                 "Options::in_flight_frames must be >= 1".to_string(),
             ));
         }
+        if let Some(gamma) = options.color_gamma_override
+            && (!gamma.is_finite() || gamma <= 0.0)
+        {
+            return Err(RendererError::InvalidRenderState(format!(
+                "Options::color_gamma_override must be finite and greater than zero, got {gamma:?}"
+            )));
+        }
         let context_state = Rc::new(RendererContextState::prepare(imgui)?);
         let publication_attachment = context_state.register_publication_attachment(imgui)?;
 
@@ -311,6 +318,7 @@ impl AshRenderer {
     fn shader_gamma(&self, framebuffer_srgb: bool) -> f32 {
         self.options
             .color_gamma_override
+            .map(|gamma| gamma.max(f32::MIN_POSITIVE))
             .unwrap_or(if framebuffer_srgb { -1.0 } else { 1.0 })
     }
 
@@ -613,6 +621,86 @@ impl Drop for AshRenderer {
         if !unpublished && let Some(attachment) = self.publication_attachment.take() {
             attachment.defer_to_context();
         }
+    }
+}
+
+#[cfg(test)]
+mod init_tests {
+    use super::*;
+
+    #[test]
+    fn renderer_validates_gamma_before_allocating_vulkan_resources() {
+        unsafe extern "system" fn reject_descriptor_set_layout(
+            _: vk::Device,
+            _: *const vk::DescriptorSetLayoutCreateInfo<'_>,
+            _: *const vk::AllocationCallbacks<'_>,
+            _: *mut vk::DescriptorSetLayout,
+        ) -> vk::Result {
+            vk::Result::ERROR_INITIALIZATION_FAILED
+        }
+
+        // Reaching Vulkan allocation returns a different error without needing a GPU.
+        let device = unsafe {
+            Device::load_with(
+                |name| {
+                    if name == c"vkCreateDescriptorSetLayout" {
+                        reject_descriptor_set_layout as *const std::ffi::c_void
+                    } else {
+                        std::ptr::null()
+                    }
+                },
+                vk::Device::null(),
+            )
+        };
+        #[cfg(feature = "render-pass")]
+        let render_target = RenderTarget::RenderPass(vk::RenderPass::null());
+        #[cfg(not(feature = "render-pass"))]
+        let render_target = RenderTarget::DynamicRendering(DynamicRendering {
+            color_attachment_format: vk::Format::R8G8B8A8_UNORM,
+            depth_attachment_format: None,
+        });
+
+        let mut context = Context::create();
+        let mut init_with_gamma = |gamma| {
+            let config = AshRendererConfig {
+                device: device.clone(),
+                queue: vk::Queue::null(),
+                command_pool: vk::CommandPool::null(),
+                render_target,
+                #[cfg(feature = "dynamic-rendering")]
+                stencil_attachment_format: vk::Format::UNDEFINED,
+                options: Options {
+                    color_gamma_override: gamma,
+                    ..Options::default()
+                },
+            };
+            let allocator = Allocator::new_default(vk::PhysicalDeviceMemoryProperties::default());
+            AshRenderer::init_renderer(allocator, config, &mut context)
+                .err()
+                .expect("the test device cannot allocate Vulkan resources")
+        };
+
+        for gamma in [0.0, -0.0, -2.0, f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            let error = init_with_gamma(Some(gamma));
+            assert!(
+                matches!(&error, RendererError::InvalidRenderState(message) if message.contains("color_gamma_override")),
+                "gamma {gamma:?} produced {error:?}"
+            );
+        }
+        for gamma in [None, Some(1.0), Some(2.2)] {
+            assert!(matches!(
+                init_with_gamma(gamma),
+                RendererError::Vulkan(vk::Result::ERROR_INITIALIZATION_FAILED)
+            ));
+        }
+    }
+
+    #[test]
+    fn subnormal_gamma_stays_positive_in_the_shader() {
+        let mut context = Context::create();
+        let mut renderer = renderer_for_test(&mut context);
+        renderer.options.color_gamma_override = Some(f32::MIN_POSITIVE / 2.0);
+        assert_eq!(renderer.gamma(), f32::MIN_POSITIVE);
     }
 }
 

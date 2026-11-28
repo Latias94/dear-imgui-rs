@@ -27,6 +27,8 @@ pub struct Options {
     ///
     /// - `None`: select sRGB decoding from the target configuration.
     /// - `Some(gamma)`: apply a power curve to vertex RGB, with `1.0` preserving the input.
+    ///   The renderer constructors require a finite exponent greater than zero. Subnormal
+    ///   exponents are rounded up to [`f32::MIN_POSITIVE`] for shaders that flush them to zero.
     pub color_gamma_override: Option<f32>,
 }
 
