@@ -1275,6 +1275,7 @@ const IMPLOT_BLOCKLIST_TYPES: &[&str] = &[
     "ImDrawData",
     "ImGuiStyle",
     "ImGuiKeyModFlags",
+    "tm",
 ];
 const IMPLOT_PROFILE: CrateBindgenProfile = crate_profile(
     CrateBindingLanguage::Cxx17,

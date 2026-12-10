@@ -40,6 +40,50 @@ pub use dear_imgui_sys::{
     ImGuiMouseButton, ImGuiStyle, ImTextureID, ImVec2, ImVec4,
 };
 
+/// Platform-accurate C `struct tm` layout embedded in [`ImPlotContext`].
+///
+/// Windows (`MSVC` / `UCRT`) uses the 9-field ISO C layout (36 bytes), whereas Unix targets
+/// (glibc, musl, Darwin, BSD, Android) and Emscripten WASM (musl) append `tm_gmtoff` and
+/// `tm_zone`. Blocking `tm` from bindgen keeps the checked-in bindings target-independent while
+/// preserving exact `ImPlotContext` field offsets on every platform.
+#[repr(C)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+pub struct tm {
+    pub tm_sec: ::std::os::raw::c_int,
+    pub tm_min: ::std::os::raw::c_int,
+    pub tm_hour: ::std::os::raw::c_int,
+    pub tm_mday: ::std::os::raw::c_int,
+    pub tm_mon: ::std::os::raw::c_int,
+    pub tm_year: ::std::os::raw::c_int,
+    pub tm_wday: ::std::os::raw::c_int,
+    pub tm_yday: ::std::os::raw::c_int,
+    pub tm_isdst: ::std::os::raw::c_int,
+    #[cfg(any(unix, target_arch = "wasm32"))]
+    pub tm_gmtoff: ::std::os::raw::c_long,
+    #[cfg(any(unix, target_arch = "wasm32"))]
+    pub tm_zone: *const ::std::os::raw::c_char,
+}
+
+impl Default for tm {
+    fn default() -> Self {
+        Self {
+            tm_sec: 0,
+            tm_min: 0,
+            tm_hour: 0,
+            tm_mday: 0,
+            tm_mon: 0,
+            tm_year: 0,
+            tm_wday: 0,
+            tm_yday: 0,
+            tm_isdst: 0,
+            #[cfg(any(unix, target_arch = "wasm32"))]
+            tm_gmtoff: 0,
+            #[cfg(any(unix, target_arch = "wasm32"))]
+            tm_zone: ::std::ptr::null(),
+        }
+    }
+}
+
 // Include the generated bindings from bindgen
 include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 
@@ -67,6 +111,7 @@ pub mod native_test_probe {
             colors: *mut u32,
             expected_color: *mut u32,
         ) -> std::ffi::c_int;
+        pub fn dear_implot_context_layout_probe(out_metrics: *mut usize);
     }
 }
 
@@ -130,5 +175,46 @@ mod tests {
         let range3: ImPlotRange = (2.0, 8.0).into();
         assert_eq!(range3.Min, 2.0);
         assert_eq!(range3.Max, 8.0);
+    }
+
+    #[cfg(all(feature = "native-test-probe", not(target_arch = "wasm32")))]
+    #[test]
+    fn implot_context_layout_matches_native_cpp() {
+        let mut native = [0usize; 8];
+        unsafe {
+            native_test_probe::dear_implot_context_layout_probe(native.as_mut_ptr());
+        }
+        assert_eq!(std::mem::size_of::<tm>(), native[0], "sizeof(tm)");
+        assert_eq!(std::mem::align_of::<tm>(), native[1], "alignof(tm)");
+        assert_eq!(
+            std::mem::size_of::<ImPlotContext>(),
+            native[2],
+            "sizeof(ImPlotContext)"
+        );
+        assert_eq!(
+            std::mem::offset_of!(ImPlotContext, Tm),
+            native[3],
+            "offsetof(ImPlotContext, Tm)"
+        );
+        assert_eq!(
+            std::mem::offset_of!(ImPlotContext, TempDouble1),
+            native[4],
+            "offsetof(ImPlotContext, TempDouble1)"
+        );
+        assert_eq!(
+            std::mem::offset_of!(ImPlotContext, TempDouble2),
+            native[5],
+            "offsetof(ImPlotContext, TempDouble2)"
+        );
+        assert_eq!(
+            std::mem::offset_of!(ImPlotContext, NextPlotData),
+            native[6],
+            "offsetof(ImPlotContext, NextPlotData)"
+        );
+        assert_eq!(
+            std::mem::offset_of!(ImPlotContext, InputMap),
+            native[7],
+            "offsetof(ImPlotContext, InputMap)"
+        );
     }
 }
