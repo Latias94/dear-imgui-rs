@@ -56,7 +56,7 @@ jobs:
         run: rustup toolchain install --profile minimal --no-self-update
 
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with: &nextest
           tool: cargo-nextest@0.9.152
           fallback: none
@@ -329,7 +329,7 @@ jobs:
         run: rustup toolchain install --profile minimal --no-self-update
 
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with: *nextest
 
       - name: Refresh native package metadata
@@ -471,7 +471,7 @@ jobs:
           rustup toolchain install 1.95.0 --profile minimal --no-self-update --component rustfmt
 
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with: *nextest
 
       - name: Install fixed LLVM toolchain
@@ -592,7 +592,7 @@ jobs:
         run: rustup toolchain install --profile minimal --no-self-update
 
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with: *nextest
 
       - name: Cache Rust dependencies
@@ -687,7 +687,7 @@ jobs:
         run: rustup toolchain install --profile minimal --no-self-update
 
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with: *nextest
 
       - name: Cache Rust dependencies
@@ -823,7 +823,7 @@ jobs:
         run: rustup toolchain install --profile minimal --no-self-update
 
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with: *nextest
 
       - name: Cache Rust dependencies
@@ -1001,7 +1001,7 @@ jobs:
         run: rustup toolchain install ${{ env.RUSTUP_TOOLCHAIN }} --profile minimal --no-self-update --component rustfmt,clippy
 
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with: *nextest
 
       - name: Cache Rust dependencies
@@ -1111,7 +1111,7 @@ jobs:
         run: rustup toolchain install ${{ env.RUSTUP_TOOLCHAIN }} --profile minimal --no-self-update
 
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with: *nextest
 
       - name: Cache Rust dependencies
@@ -1218,7 +1218,7 @@ jobs:
 
       - name: Install cargo-nextest
         if: matrix.runtime_path_policy != 'none'
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with: *nextest
 
       - name: Cache Rust dependencies
@@ -1420,7 +1420,7 @@ jobs:
         run: rustup toolchain install --profile minimal --no-self-update
 
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with: *nextest
 
       - name: Cache Rust dependencies
@@ -1817,7 +1817,7 @@ jobs:
         run: rustup toolchain install --profile minimal --no-self-update
 
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with: *nextest
 
       - name: Cache Rust dependencies
@@ -1924,7 +1924,7 @@ jobs:
           PY
 
       - name: Install matching wasm-bindgen CLI
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: wasm-bindgen@${{ steps.wasm-bindgen.outputs.version }}
           fallback: none
