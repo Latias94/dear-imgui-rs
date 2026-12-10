@@ -1,5 +1,7 @@
-use crate::{CteError, CteResult, TextEditor, callbacks::check_status, sys};
-use dear_imgui_rs::{Context, ContextThreadLease, KeyChord};
+use crate::{
+    CteError, CteResult, TextEditor, callbacks::check_status, context::CteContextBinding, sys,
+};
+use dear_imgui_rs::{Context, KeyChord};
 use std::ptr::NonNull;
 
 /// Predefined editor actions that can be bound to key chords in [`KeyMappings`].
@@ -228,11 +230,15 @@ impl KeyMappings {
     }
 
     /// Queries the upstream default key-mapping table for `context`.
+    ///
+    /// Binds `context` before querying upstream defaults so `Io::config_macosx_behaviors`
+    /// selects the matching platform key bindings.
     pub fn defaults(context: &Context) -> CteResult<Self> {
-        let _ = context;
-        let _lease = ContextThreadLease::acquire()?;
-        let native = NativeKeyMappings::create_default()?;
-        native.to_rust("KeyMappings::defaults")
+        const OPERATION: &str = "KeyMappings::defaults";
+        let binding = CteContextBinding::new(context)?;
+        let native =
+            binding.try_with_bound_context(OPERATION, NativeKeyMappings::create_default)??;
+        native.to_rust(OPERATION)
     }
 
     /// Returns all configured key-mapping entries in order.
@@ -262,7 +268,6 @@ impl KeyMappings {
         operation: &'static str,
         f: impl FnOnce(*const sys::KeyMappings) -> R,
     ) -> CteResult<R> {
-        let _lease = ContextThreadLease::acquire()?;
         let native = NativeKeyMappings::create_empty()?;
         for entry in &self.entries {
             let status = unsafe {
@@ -291,15 +296,11 @@ impl NativeKeyMappings {
     }
 
     fn create_empty() -> CteResult<Self> {
-        let native = Self::create_default()?;
-        let entries = native.to_rust("KeyMappings::create_empty")?;
-        for entry in entries.entries {
-            let status = unsafe {
-                sys::dear_imgui_cte_key_mappings_delete(native.raw(), entry.key_chord.raw())
-            };
-            check_status("KeyMappings::create_empty", status)?;
-        }
-        Ok(native)
+        NonNull::new(unsafe { sys::dear_imgui_cte_key_mappings_create_empty() })
+            .map(Self)
+            .ok_or(CteError::CreationFailed {
+                object: "KeyMappings",
+            })
     }
 
     fn clone_from_editor(editor: *const sys::TextEditor) -> CteResult<Self> {
@@ -329,12 +330,14 @@ impl NativeKeyMappings {
                     parameter: "function",
                     requirement: "a recognized TextEditor::Function enum value",
                 })?;
+            let key_chord =
+                KeyChord::try_from_raw(raw_mapping.keychord).ok_or(CteError::InvalidValue {
+                    operation,
+                    parameter: "key_chord",
+                    requirement: "a valid Dear ImGui key chord",
+                })?;
             let repeat = (raw_mapping.flags & dear_imgui_rs::sys::ImGuiInputFlags_Repeat) != 0;
-            entries.push(KeyMapping::new(
-                KeyChord::from_raw(raw_mapping.keychord),
-                repeat,
-                function,
-            ));
+            entries.push(KeyMapping::new(key_chord, repeat, function));
         }
         Ok(KeyMappings { entries })
     }

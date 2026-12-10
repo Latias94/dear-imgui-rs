@@ -43,8 +43,23 @@ impl TextEditor {
     editor_command_invalidate!(cut, sys::TextEditor_Cut);
     editor_command!(copy, sys::TextEditor_Copy);
     editor_command_invalidate!(paste, sys::TextEditor_Paste);
-    editor_command_invalidate!(undo, sys::TextEditor_Undo);
-    editor_command_invalidate!(redo, sys::TextEditor_Redo);
+
+    pub fn undo(&mut self) {
+        self.cancel_active_aggregation();
+        self.with_context("TextEditor::undo", |raw| unsafe {
+            sys::TextEditor_Undo(raw)
+        });
+        self.invalidate_layout();
+    }
+
+    pub fn redo(&mut self) {
+        self.cancel_active_aggregation();
+        self.with_context("TextEditor::redo", |raw| unsafe {
+            sys::TextEditor_Redo(raw)
+        });
+        self.invalidate_layout();
+    }
+
     editor_bool_query!(can_undo, sys::TextEditor_CanUndo);
     editor_bool_query!(can_redo, sys::TextEditor_CanRedo);
 
@@ -54,17 +69,60 @@ impl TextEditor {
         })
     }
 
-    /// Begins aggregating subsequent edits into a single undoable transaction.
-    pub fn start_transaction_aggregation(&mut self) {
-        self.with_context("TextEditor::start_transaction_aggregation", |raw| unsafe {
-            sys::TextEditor_StartTransactionAggregation(raw)
-        });
+    /// Runs `f` while aggregating forward edits into a single undoable transaction.
+    ///
+    /// Nested calls coalesce into the outermost aggregation scope. If `f` unwinds, or if
+    /// [`Self::undo`], [`Self::redo`], [`Self::set_text`], [`Self::clear_text`], or rendering
+    /// interrupts the scope, any unfinished aggregation is cancelled cleanly instead of attaching
+    /// a stale cursor snapshot to the undo stack.
+    pub fn aggregate_transactions<R>(&mut self, f: impl FnOnce(&mut Self) -> R) -> R {
+        struct AggregationGuard<'a> {
+            editor: &'a mut TextEditor,
+            entered_depth: usize,
+            committed: bool,
+        }
+
+        impl Drop for AggregationGuard<'_> {
+            fn drop(&mut self) {
+                if !self.committed {
+                    self.editor.cancel_active_aggregation();
+                }
+            }
+        }
+
+        let entered_depth = self.aggregation_depth;
+        if entered_depth == 0 {
+            self.with_context("TextEditor::aggregate_transactions", |raw| unsafe {
+                sys::TextEditor_StartTransactionAggregation(raw)
+            });
+        }
+        self.aggregation_depth = entered_depth + 1;
+
+        let mut guard = AggregationGuard {
+            editor: self,
+            entered_depth,
+            committed: false,
+        };
+        let result = f(guard.editor);
+        guard.committed = true;
+
+        if guard.editor.aggregation_depth > guard.entered_depth {
+            guard.editor.aggregation_depth = guard.entered_depth;
+            if guard.entered_depth == 0 {
+                guard
+                    .editor
+                    .with_context("TextEditor::aggregate_transactions", |raw| unsafe {
+                        sys::TextEditor_EndTransactionAggregation(raw)
+                    });
+            }
+        }
+        result
     }
 
-    /// Finishes aggregating edits started by [`Self::start_transaction_aggregation`].
-    pub fn end_transaction_aggregation(&mut self) {
-        self.with_context("TextEditor::end_transaction_aggregation", |raw| unsafe {
-            sys::TextEditor_EndTransactionAggregation(raw)
+    pub(crate) fn cancel_active_aggregation(&mut self) {
+        self.aggregation_depth = 0;
+        let _ = self.try_with_context("TextEditor::cancel_active_aggregation", |raw| unsafe {
+            sys::dear_imgui_cte_text_editor_cancel_transaction_aggregation(raw)
         });
     }
 
@@ -497,8 +555,8 @@ impl TextEditor {
     editor_command!(open_find_replace, sys::TextEditor_OpenFindReplaceWindow);
     editor_command!(close_find_replace, sys::TextEditor_CloseFindReplaceWindow);
     editor_bool_query!(has_find_string, sys::TextEditor_HasFindString);
-    editor_command!(find_next, sys::TextEditor_FindNext);
-    editor_command!(find_all, sys::TextEditor_FindAll);
+    editor_command_invalidate!(find_next, sys::TextEditor_FindNext);
+    editor_command_invalidate!(find_all, sys::TextEditor_FindAll);
 
     pub fn set_find_button_label(&mut self, label: &str) -> CteResult<()> {
         self.set_find_label(

@@ -171,6 +171,9 @@ impl Ui {
     /// Returns `true` when ownership was requested for the item.
     #[doc(alias = "SetItemKeyOwner")]
     pub fn set_item_key_owner(&self, key: crate::input::Key) -> bool {
+        if key == crate::input::Key::None {
+            return false;
+        }
         let k: sys::ImGuiKey = key as sys::ImGuiKey;
         self.run_with_bound_context(|| unsafe { sys::igSetItemKeyOwner_Nil(k) })
     }
@@ -184,6 +187,9 @@ impl Ui {
         key: crate::input::Key,
         flags: crate::input::ItemKeyOwnerFlags,
     ) -> bool {
+        if key == crate::input::Key::None {
+            return false;
+        }
         let k: sys::ImGuiKey = key as sys::ImGuiKey;
         self.run_with_bound_context(|| unsafe { sys::igSetItemKeyOwner_InputFlags(k, flags.raw()) })
     }

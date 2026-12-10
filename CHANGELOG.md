@@ -24,8 +24,8 @@ Upgrade the workspace crates together and rebuild custom core archives. See the 
 
 - `dear-imgui-backend-support` shares clip-rectangle, texture update, color, and callback handling. Custom renderers can signal a completed resource release with a `RendererResetSignal` so the Context can reset texture bindings after the old consumer drains.
 - Checked font loading accepts supported TrueType, OpenType, and collection faces on native FreeType configurations. The built-in stb route validates its supported standalone TrueType subset before passing its bytes to the native loader.
-- Core Dear ImGui 1.93.1 wrappers: `Style::symbol_arrow_size_factor`, `Style::symbol_arrow_thickness_factor`, `Ui::tree_node_get_open_with_flags`, `Ui::is_item_disabled`, `KeyChord::from_raw`, and `dear_imgui_backend_metal_set_display_sync_enabled` on the Metal backend shim.
-- CTE 1.93.1+ wrappers: `KeyMappings`, `KeyMapping`, `EditorFunction`, `TextEditor::set_custom_function_callback`, built-in `Language::Gcode`, `Language::JavaScript`, and `Language::Shell`, `set_short_tabs` on `TextEditor` and `TextDiff`, `replace_all_text`, `insert_section_text`, transaction aggregation (`start_transaction_aggregation` / `end_transaction_aggregation`), `color_at`, position validation/normalization, and additional find-dialog button labels.
+- Core Dear ImGui 1.93.1 wrappers: `Style::symbol_arrow_size_factor`, `Style::symbol_arrow_thickness_factor`, `Ui::tree_node_get_open_with_flags`, `Ui::is_item_disabled`, validated `KeyChord::{is_valid_raw, try_new, try_with_mods, try_from_raw}` (replacing infallible `From<Key>` with `TryFrom<Key>`), and `dear_imgui_backend_metal_set_display_sync_enabled` on the Metal backend shim.
+- CTE 1.93.1+ wrappers: `KeyMappings`, `KeyMapping`, `EditorFunction`, `TextEditor::set_custom_function_callback`, built-in `Language::Gcode`, `Language::JavaScript`, and `Language::Shell`, `set_short_tabs` on `TextEditor` and `TextDiff`, `replace_all_text`, `insert_section_text`, scoped `aggregate_transactions`, `color_at`, position validation/normalization, and additional find-dialog button labels.
 
 ### Changed
 

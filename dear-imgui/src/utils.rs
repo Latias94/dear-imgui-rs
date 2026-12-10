@@ -515,6 +515,9 @@ impl Ui {
     pub fn get_key_pressed_amount(&self, key: Key, repeat_delay: f32, rate: f32) -> usize {
         assert_finite_f32("Ui::get_key_pressed_amount()", "repeat_delay", repeat_delay);
         assert_finite_f32("Ui::get_key_pressed_amount()", "rate", rate);
+        if key == Key::None {
+            return 0;
+        }
         non_negative_count_from_i32(
             "Ui::get_key_pressed_amount()",
             self.run_with_bound_context(|| unsafe {

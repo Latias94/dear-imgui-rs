@@ -957,14 +957,16 @@ fn key_mappings_custom_function_and_transaction_aggregation_work() {
         Position::new(0, 11)
     );
 
-    editor.start_transaction_aggregation();
-    editor
-        .insert_section_text(Position::new(0, 11), "<int>")
-        .unwrap();
-    editor
-        .insert_section_text(Position::new(0, 16), " v;")
-        .unwrap();
-    editor.end_transaction_aggregation();
+    editor.aggregate_transactions(|editor| {
+        editor
+            .insert_section_text(Position::new(0, 11), "<int>")
+            .unwrap();
+        editor.aggregate_transactions(|editor| {
+            editor
+                .insert_section_text(Position::new(0, 16), " v;")
+                .unwrap();
+        });
+    });
     assert_eq!(editor.text().unwrap(), "std::vector<int> v;");
     editor.undo();
     assert_eq!(editor.text().unwrap(), "std::vector");
@@ -983,4 +985,160 @@ fn key_mappings_custom_function_and_transaction_aggregation_work() {
     assert!(!diff.uses_short_tabs());
 
     let _ = KeyMods::CTRL;
+}
+
+#[test]
+fn key_mappings_defaults_binds_target_context_and_bridge_rejects_invalid_chords() {
+    use dear_imgui_cte::{EditorFunction, KeyMappings};
+    use dear_imgui_cte_sys as cte_sys;
+    use dear_imgui_rs::{Key, KeyChord, KeyMods};
+
+    let mut mac_ctx = render_context();
+    mac_ctx.io_mut().set_config_macosx_behaviors(true);
+
+    let mut win_ctx = render_context();
+    win_ctx.io_mut().set_config_macosx_behaviors(false);
+
+    // Even with win_ctx created most recently, KeyMappings::defaults(&mac_ctx) must bind mac_ctx.
+    let mac_defaults = KeyMappings::defaults(&mac_ctx).unwrap();
+    let win_defaults = KeyMappings::defaults(&win_ctx).unwrap();
+    let mac_autocomplete = mac_defaults
+        .entries()
+        .iter()
+        .find(|entry| entry.function == EditorFunction::TriggerAutoComplete)
+        .expect("mac defaults include TriggerAutoComplete");
+    let win_autocomplete = win_defaults
+        .entries()
+        .iter()
+        .find(|entry| entry.function == EditorFunction::TriggerAutoComplete)
+        .expect("win defaults include TriggerAutoComplete");
+    assert_eq!(
+        mac_autocomplete.key_chord,
+        KeyChord::new(Key::Space).with_mods(KeyMods::SUPER)
+    );
+    assert_eq!(
+        win_autocomplete.key_chord,
+        KeyChord::new(Key::Space).with_mods(KeyMods::CTRL)
+    );
+
+    // Defense-in-depth: raw sys bridge must reject invalid ImGuiKeyChords as well.
+    unsafe {
+        let raw = cte_sys::dear_imgui_cte_key_mappings_create_empty();
+        assert!(!raw.is_null());
+        assert_eq!(cte_sys::dear_imgui_cte_key_mappings_count(raw), 0);
+        for invalid in [
+            0,
+            dear_imgui_rs::sys::ImGuiMod_Ctrl | dear_imgui_rs::sys::ImGuiMod_Shift,
+            99999,
+        ] {
+            assert_eq!(
+                cte_sys::dear_imgui_cte_key_mappings_insert(raw, invalid, false, cte_sys::custom),
+                cte_sys::DearImGuiCteStatus_InvalidValue
+            );
+        }
+        assert_eq!(cte_sys::dear_imgui_cte_key_mappings_count(raw), 0);
+        cte_sys::dear_imgui_cte_key_mappings_destroy(raw);
+    }
+}
+
+#[test]
+fn transaction_aggregation_cancels_on_undo_redo_and_unwind_without_stale_cursors() {
+    let mut context = render_context();
+    let mut editor = TextEditor::create(&context);
+    editor.set_text("line0\nline1\nline2").unwrap();
+    editor.set_cursor(Position::new(2, 5)).unwrap();
+    editor
+        .insert_section_text(Position::new(2, 5), "X")
+        .unwrap();
+    editor
+        .insert_section_text(Position::new(2, 6), "Y")
+        .unwrap();
+    assert_eq!(editor.undo_index(), 2);
+
+    // Reproduces the upstream stale-aggregationBefore hazard: undo rewinds undoIndex while
+    // aggregating, then replace_all_text shrinks the document from 3 lines to 1 line and further
+    // edits push undoIndex past the old aggregationIndex. Cancelling aggregation on undo prevents
+    // EndTransactionAggregation from attaching out-of-bounds line-2 cursors to the 1-line document.
+    editor.aggregate_transactions(|editor| {
+        editor.undo();
+        editor.undo();
+        editor.replace_all_text("a").unwrap();
+        editor
+            .insert_section_text(Position::new(0, 1), "b")
+            .unwrap();
+        editor
+            .insert_section_text(Position::new(0, 2), "c")
+            .unwrap();
+    });
+    assert_eq!(editor.text().unwrap(), "abc");
+    editor.undo();
+    assert_eq!(editor.text().unwrap(), "ab");
+    assert_eq!(editor.line_count(), 1);
+    assert!(editor.is_valid_position(editor.main_cursor_position()));
+    editor
+        .insert_section_text(Position::new(0, 2), "!")
+        .unwrap();
+    assert_eq!(editor.text().unwrap(), "ab!");
+    render_editor_host(&mut context, &mut editor, None);
+
+    // Panic unwind inside aggregate_transactions must cancel native aggregation so later edits
+    // are not accidentally merged with pre-panic edits.
+    editor.set_text("base").unwrap();
+    let panicked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        editor.aggregate_transactions(|editor| {
+            editor
+                .insert_section_text(Position::new(0, 4), "_one")
+                .unwrap();
+            panic!("abort aggregation scope");
+        });
+    }));
+    assert!(panicked.is_err());
+    editor
+        .insert_section_text(Position::new(0, 8), "_two")
+        .unwrap();
+    assert_eq!(editor.text().unwrap(), "base_one_two");
+    editor.undo();
+    assert_eq!(editor.text().unwrap(), "base_one");
+    editor.undo();
+    assert_eq!(editor.text().unwrap(), "base");
+}
+
+#[test]
+fn visual_position_queries_respect_layout_ready_and_gcode_name_round_trips() {
+    let mut context = render_context();
+    let mut editor = TextEditor::create(&context);
+    editor.set_text("hello world").unwrap();
+
+    // Before first visible render, visual layout queries return safe defaults.
+    assert!(!editor.is_valid_visual_position(VisualPosition::new(0, 0)));
+    assert_eq!(
+        editor.normalize_visual_position(VisualPosition::new(5, 5)),
+        VisualPosition::default()
+    );
+
+    render_editor_host(&mut context, &mut editor, None);
+    assert!(editor.is_valid_visual_position(VisualPosition::new(0, 0)));
+    assert_eq!(
+        editor.normalize_visual_position(VisualPosition::new(5, 50)),
+        VisualPosition::new(0, 11)
+    );
+
+    // After document invalidation and before next render, stale typeSetter rows are not exposed.
+    editor.set_text("x").unwrap();
+    assert!(!editor.is_valid_visual_position(VisualPosition::new(0, 5)));
+    assert_eq!(
+        editor.normalize_visual_position(VisualPosition::new(0, 5)),
+        VisualPosition::default()
+    );
+
+    // Every built-in language's editor.language_name() round-trips through Language::from_name.
+    for language in Language::ALL {
+        editor.set_language(Some(language));
+        let reported = editor.language_name().unwrap();
+        assert_eq!(
+            Language::from_name(&reported),
+            Some(language),
+            "Language::from_name({reported:?}) should round-trip to {language:?}"
+        );
+    }
 }

@@ -365,9 +365,10 @@ pub use self::fonts::{
 };
 pub use self::ini_settings::{IniSessionDate, IniSettingsRetention};
 pub use self::input::{
-    InputScalarFlags, InputTextFlags, InputTextMultilineFlags, ItemKeyOwnerFlags, Key, KeyChord,
-    KeyMods, MouseButton, MouseCursor, MouseSource, NextItemShortcutFlags, NextItemShortcutOptions,
-    ShortcutFlags, ShortcutGlobalRouteFlags, ShortcutOptions, ShortcutRoute,
+    InputScalarFlags, InputTextFlags, InputTextMultilineFlags, InvalidKeyChordError,
+    ItemKeyOwnerFlags, Key, KeyChord, KeyMods, MouseButton, MouseCursor, MouseSource,
+    NextItemShortcutFlags, NextItemShortcutOptions, ShortcutFlags, ShortcutGlobalRouteFlags,
+    ShortcutOptions, ShortcutRoute,
 };
 pub use self::io::{BackendFlags, ConfigFlags, Io, ViewportFlags, WindowClassViewportFlags};
 pub use self::layout::{ClipRectToken, GroupToken, IndentToken};

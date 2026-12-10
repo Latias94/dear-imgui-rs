@@ -370,34 +370,101 @@ impl Default for KeyMods {
     }
 }
 
-impl KeyMods {
-    #[inline]
-    pub(crate) fn raw(self) -> sys::ImGuiKeyChord {
-        self.bits() as sys::ImGuiKeyChord
-    }
-}
-
-/// A key chord (key + optional modifier flags), used by ImGui shortcut routing APIs.
+/// A validated key chord (named key + optional modifier flags, or a single modifier key),
+/// used by ImGui shortcut routing APIs.
 ///
-/// This is a thin wrapper over `sys::ImGuiKeyChord` (an `int`).
+/// This is a thin wrapper over `sys::ImGuiKeyChord` (an `int`) that preserves Dear ImGui's
+/// shortcut routing invariant: either the base key is a valid named key
+/// (`ImGuiKey_NamedKey_BEGIN..ImGuiKey_NamedKey_END`) with optional modifier flags, or the
+/// base key is `ImGuiKey_None` with exactly one modifier flag (`Ctrl`, `Shift`, `Alt`, or
+/// `Super`).
 #[repr(transparent)]
 #[derive(Copy, Clone, Debug, Hash, Eq, PartialEq)]
 pub struct KeyChord(sys::ImGuiKeyChord);
 
+/// Error returned when converting [`Key::None`] into a [`KeyChord`].
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+pub struct InvalidKeyChordError;
+
+impl std::fmt::Display for InvalidKeyChordError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("invalid Dear ImGui key chord")
+    }
+}
+
+impl std::error::Error for InvalidKeyChordError {}
+
 impl KeyChord {
-    /// Create a chord from a key (no modifiers).
-    pub fn new(key: Key) -> Self {
-        Self(key as sys::ImGuiKeyChord)
+    /// Returns whether `raw` satisfies Dear ImGui's `ImGuiKeyChord` invariant.
+    pub const fn is_valid_raw(raw: sys::ImGuiKeyChord) -> bool {
+        let mod_mask = sys::ImGuiMod_Mask_ as sys::ImGuiKeyChord;
+        let key = raw & !mod_mask;
+        let mods = raw & mod_mask;
+        if key == sys::ImGuiKey_None as sys::ImGuiKeyChord {
+            mods == sys::ImGuiMod_Ctrl as sys::ImGuiKeyChord
+                || mods == sys::ImGuiMod_Shift as sys::ImGuiKeyChord
+                || mods == sys::ImGuiMod_Alt as sys::ImGuiKeyChord
+                || mods == sys::ImGuiMod_Super as sys::ImGuiKeyChord
+        } else {
+            key >= sys::ImGuiKey_NamedKey_BEGIN as sys::ImGuiKeyChord
+                && key < sys::ImGuiKey_NamedKey_END as sys::ImGuiKeyChord
+        }
+    }
+
+    /// Create a validated chord from a key (no additional modifiers).
+    ///
+    /// Returns `None` for [`Key::None`].
+    pub const fn try_new(key: Key) -> Option<Self> {
+        Self::try_from_raw(key as sys::ImGuiKeyChord)
+    }
+
+    /// Create a chord from a named key or single modifier key.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `key` is [`Key::None`].
+    pub const fn new(key: Key) -> Self {
+        match Self::try_new(key) {
+            Some(chord) => chord,
+            None => {
+                panic!("KeyChord::new() requires a named key or single modifier key, not Key::None")
+            }
+        }
+    }
+
+    /// Try to add modifier flags to the chord.
+    ///
+    /// Returns `None` if `self` is a modifier-only key (such as [`Key::ModCtrl`]) and `mods`
+    /// would combine multiple modifiers without a named base key, which Dear ImGui rejects.
+    pub const fn try_with_mods(self, mods: KeyMods) -> Option<Self> {
+        Self::try_from_raw(self.0 | (mods.bits() as sys::ImGuiKeyChord))
     }
 
     /// Add modifier flags to the chord.
-    pub fn with_mods(self, mods: KeyMods) -> Self {
-        Self(self.0 | mods.raw())
+    ///
+    /// # Panics
+    ///
+    /// Panics if `self` is a modifier-only key and `mods` combines a second modifier without a
+    /// named base key.
+    pub const fn with_mods(self, mods: KeyMods) -> Self {
+        match self.try_with_mods(mods) {
+            Some(chord) => chord,
+            None => panic!(
+                "KeyChord::with_mods() cannot combine multiple modifiers without a named base key"
+            ),
+        }
     }
 
-    /// Construct a chord from a raw `ImGuiKeyChord` value returned by Dear ImGui or an extension.
-    pub const fn from_raw(raw: sys::ImGuiKeyChord) -> Self {
-        Self(raw)
+    /// Construct a validated chord from a raw `ImGuiKeyChord` value returned by Dear ImGui
+    /// or an extension.
+    ///
+    /// Returns `None` when `raw` does not satisfy [`Self::is_valid_raw`].
+    pub const fn try_from_raw(raw: sys::ImGuiKeyChord) -> Option<Self> {
+        if Self::is_valid_raw(raw) {
+            Some(Self(raw))
+        } else {
+            None
+        }
     }
 
     /// Returns the raw `ImGuiKeyChord` value.
@@ -406,9 +473,11 @@ impl KeyChord {
     }
 }
 
-impl From<Key> for KeyChord {
-    fn from(value: Key) -> Self {
-        Self::new(value)
+impl TryFrom<Key> for KeyChord {
+    type Error = InvalidKeyChordError;
+
+    fn try_from(value: Key) -> Result<Self, Self::Error> {
+        Self::try_new(value).ok_or(InvalidKeyChordError)
     }
 }
 
@@ -546,6 +615,10 @@ impl ShortcutRoute {
                     | sys::ImGuiInputFlags_RouteOverActive as sys::ImGuiInputFlags
             }
             Self::Global(flags) => {
+                assert!(
+                    (flags.bits() & !ShortcutGlobalRouteFlags::all().bits()) == 0,
+                    "ShortcutRoute::Global received unsupported ShortcutGlobalRouteFlags bits"
+                );
                 sys::ImGuiInputFlags_RouteGlobal as sys::ImGuiInputFlags | flags.bits()
             }
             Self::Always => sys::ImGuiInputFlags_RouteAlways as sys::ImGuiInputFlags,
@@ -591,6 +664,11 @@ impl ShortcutOptions {
 
     #[inline]
     pub(crate) fn raw(self) -> sys::ImGuiInputFlags {
+        let unsupported = self.flags.bits() & !ShortcutFlags::all().bits();
+        assert!(
+            unsupported == 0,
+            "ShortcutOptions received unsupported ShortcutFlags bits: 0x{unsupported:X}"
+        );
         self.flags.bits() | self.route.map_or(0, ShortcutRoute::raw)
     }
 }
@@ -670,6 +748,11 @@ impl NextItemShortcutOptions {
 
     #[inline]
     pub(crate) fn raw(self) -> sys::ImGuiInputFlags {
+        let unsupported = self.flags.bits() & !NextItemShortcutFlags::all().bits();
+        assert!(
+            unsupported == 0,
+            "NextItemShortcutOptions received unsupported NextItemShortcutFlags bits: 0x{unsupported:X}"
+        );
         self.shortcut.raw() | self.flags.bits()
     }
 }
@@ -728,6 +811,11 @@ impl Default for ItemKeyOwnerFlags {
 impl ItemKeyOwnerFlags {
     #[inline]
     pub(crate) fn raw(self) -> sys::ImGuiInputFlags {
+        let unsupported = self.bits() & !Self::all().bits();
+        assert!(
+            unsupported == 0,
+            "ItemKeyOwnerFlags received unsupported ImGuiInputFlags bits: 0x{unsupported:X}"
+        );
         self.bits() as sys::ImGuiInputFlags
     }
 }
@@ -904,12 +992,18 @@ impl crate::Ui {
     /// Check if a key is being held down
     #[doc(alias = "IsKeyDown")]
     pub fn is_key_down(&self, key: Key) -> bool {
+        if key == Key::None {
+            return false;
+        }
         self.run_with_bound_context(|| unsafe { sys::igIsKeyDown_Nil(key as sys::ImGuiKey) })
     }
 
     /// Check if a key was pressed (went from !Down to Down)
     #[doc(alias = "IsKeyPressed")]
     pub fn is_key_pressed(&self, key: Key) -> bool {
+        if key == Key::None {
+            return false;
+        }
         self.run_with_bound_context(|| unsafe {
             sys::igIsKeyPressed_Bool(key as sys::ImGuiKey, true)
         })
@@ -918,6 +1012,9 @@ impl crate::Ui {
     /// Check if a key was pressed (went from !Down to Down), with repeat
     #[doc(alias = "IsKeyPressed")]
     pub fn is_key_pressed_with_repeat(&self, key: Key, repeat: bool) -> bool {
+        if key == Key::None {
+            return false;
+        }
         self.run_with_bound_context(|| unsafe {
             sys::igIsKeyPressed_Bool(key as sys::ImGuiKey, repeat)
         })
@@ -926,6 +1023,9 @@ impl crate::Ui {
     /// Check if a key was released (went from Down to !Down)
     #[doc(alias = "IsKeyReleased")]
     pub fn is_key_released(&self, key: Key) -> bool {
+        if key == Key::None {
+            return false;
+        }
         self.run_with_bound_context(|| unsafe { sys::igIsKeyReleased_Nil(key as sys::ImGuiKey) })
     }
 

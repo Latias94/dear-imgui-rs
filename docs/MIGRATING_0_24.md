@@ -34,6 +34,7 @@ Bevy backend, extensions, and build helpers.
 | `ui.slider(label, min, max, value)` | Use `ui.slider(label, value, min, max)`, matching `slider_f32` and `slider_i32`. |
 | `AngleSlider::new(label)` or `VerticalSlider::new(label, size, min, max)` | Use `ui.slider_angle_config(label)` or `ui.v_slider_config(label, size, min, max)`, then call `.build(value)`. |
 | Infallibly converting a `MouseButton` for an invisible button | Use `InvisibleButtonMouseButtons::try_from(button)` and handle `Extra1` and `Extra2`. Pass the result to `.mouse_buttons(...)` or directly to `ui.invisible_button_options`. |
+| Infallibly converting a `Key` into `KeyChord` (`KeyChord::from(key)`) | Use `KeyChord::try_from(key)` or `KeyChord::try_new(key)` (`Key::None` and multi-modifier chords without a base key are now rejected at construction). `KeyChord::new` and `KeyChord::with_mods` panic on invalid chords. |
 | `unsafe { ui.style() }` | Use `ui.style()` for a live read-only view and `ui.clone_style()` for a snapshot. |
 | Creating a raw storage view to update `OwnedStateStorage` | Use the owner's safe `get_int`, `get_bool`, `get_float`, corresponding setters, and `clear`. |
 | Borrowing `ffi::RawBox` through `AsRef` | Use `as_ptr()` to publish the pointer. Only call `unsafe { owner.as_ref_unchecked() }` when native writes and overlapping exclusive borrows cannot occur during the borrow. |

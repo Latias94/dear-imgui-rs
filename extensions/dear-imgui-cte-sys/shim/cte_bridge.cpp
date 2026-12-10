@@ -59,10 +59,24 @@ bool valid_bytes(const char* data, size_t length) noexcept {
     return data != nullptr || length == 0;
 }
 
+bool valid_key_chord(ImGuiKeyChord keychord) noexcept {
+    const ImGuiKey key = static_cast<ImGuiKey>(keychord & ~ImGuiMod_Mask_);
+    const ImGuiKey mods = static_cast<ImGuiKey>(keychord & ImGuiMod_Mask_);
+    if (key == ImGuiKey_None) {
+        return mods == ImGuiMod_Ctrl || mods == ImGuiMod_Shift ||
+               mods == ImGuiMod_Alt || mods == ImGuiMod_Super;
+    }
+    return key >= ImGuiKey_NamedKey_BEGIN && key < ImGuiKey_NamedKey_END;
+}
+
 class DearImGuiCteBridgeTextEditor final : public TextEditor {
 public:
     void reset_autocomplete() {
         autocomplete = AutoComplete{};
+    }
+
+    void cancel_transaction_aggregation() noexcept {
+        transactions.cancelAggregation();
     }
 
     void set_change_callback(std::function<void()> callback, int delay_ms) {
@@ -145,6 +159,15 @@ DearImGuiCteStatus dear_imgui_cte_text_editor_clear_callbacks(
         return DearImGuiCteStatus_NullArgument;
     }
     bridge_editor(editor)->clear_callbacks();
+    return DearImGuiCteStatus_Ok;
+} CTE_CATCH_STATUS
+
+DearImGuiCteStatus dear_imgui_cte_text_editor_cancel_transaction_aggregation(
+    TextEditor* editor) noexcept CTE_TRY {
+    if (editor == nullptr) {
+        return DearImGuiCteStatus_NullArgument;
+    }
+    bridge_editor(editor)->cancel_transaction_aggregation();
     return DearImGuiCteStatus_Ok;
 } CTE_CATCH_STATUS
 
@@ -694,6 +717,10 @@ DearImGuiCteStatus dear_imgui_cte_autocomplete_state_set_promise(
     return DearImGuiCteStatus_Ok;
 } CTE_CATCH_STATUS
 
+KeyMappings* dear_imgui_cte_key_mappings_create_empty(void) noexcept CTE_TRY {
+    return new (std::nothrow) TextEditor::KeyMappings{};
+} CTE_CATCH(return nullptr;)
+
 KeyMappings* dear_imgui_cte_key_mappings_create_default(void) noexcept CTE_TRY {
     auto* mappings = new (std::nothrow) TextEditor::KeyMappings{};
     if (mappings == nullptr) {
@@ -732,6 +759,9 @@ DearImGuiCteStatus dear_imgui_cte_key_mappings_insert(
     Function function) noexcept CTE_TRY {
     if (mappings == nullptr) {
         return DearImGuiCteStatus_NullArgument;
+    }
+    if (!valid_key_chord(keychord)) {
+        return DearImGuiCteStatus_InvalidValue;
     }
     mappings->insertMapping(keychord, repeat, function);
     return DearImGuiCteStatus_Ok;

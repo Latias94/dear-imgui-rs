@@ -28,6 +28,7 @@ pub struct TextEditor {
     pub(crate) trie: Option<NonNull<sys::TrieAutoComplete>>,
     pub(crate) layout_ready: bool,
     pub(crate) rendered_frame: Option<usize>,
+    pub(crate) aggregation_depth: usize,
     _not_send_sync: PhantomData<Rc<()>>,
 }
 
@@ -48,6 +49,7 @@ impl TextEditor {
             trie: None,
             layout_ready: false,
             rendered_frame: None,
+            aggregation_depth: 0,
             _not_send_sync: PhantomData,
         })
     }
@@ -81,6 +83,7 @@ impl TextEditor {
         self.try_with_context("TextEditor::set_text", |raw| unsafe {
             sys::TextEditor_SetText_std_string_view(raw, text.as_ptr())
         })?;
+        self.aggregation_depth = 0;
         self.invalidate_layout();
         Ok(())
     }
@@ -138,6 +141,8 @@ impl TextEditor {
     }
 
     /// Replaces the entire document as an undoable transaction that notifies callbacks.
+    ///
+    /// Has no effect while the editor is read-only.
     pub fn replace_all_text(&mut self, text: &str) -> CteResult<()> {
         let text = c_string("TextEditor::replace_all_text", text)?;
         self.try_with_context("TextEditor::replace_all_text", |raw| unsafe {
@@ -163,6 +168,8 @@ impl TextEditor {
     }
 
     /// Inserts UTF-8 text at a document position as an undoable transaction.
+    ///
+    /// Has no effect while the editor is read-only.
     pub fn insert_section_text(&mut self, position: Position, text: &str) -> CteResult<()> {
         let text = c_string("TextEditor::insert_section_text", text)?;
         self.try_with_context("TextEditor::insert_section_text", |raw| unsafe {
@@ -178,6 +185,7 @@ impl TextEditor {
         self.with_context("TextEditor::clear_text", |raw| unsafe {
             sys::TextEditor_ClearText(raw)
         });
+        self.aggregation_depth = 0;
         self.invalidate_layout();
     }
 
@@ -273,14 +281,26 @@ impl TextEditor {
     }
 
     /// Returns whether `position` lies within the current visual layout bounds.
+    ///
+    /// Returns `false` until the editor has produced a visible layout and after any document or
+    /// layout invalidation.
     pub fn is_valid_visual_position(&self, position: VisualPosition) -> bool {
+        if !self.layout_ready {
+            return false;
+        }
         self.with_context("TextEditor::is_valid_visual_position", |raw| unsafe {
             sys::TextEditor_IsValidPos_VisPos(raw, position.into_raw())
         })
     }
 
     /// Clamps `position` into the current visual layout bounds.
+    ///
+    /// Returns [`VisualPosition::default`] until the editor has produced a visible layout and
+    /// after any document or layout invalidation.
     pub fn normalize_visual_position(&self, position: VisualPosition) -> VisualPosition {
+        if !self.layout_ready {
+            return VisualPosition::default();
+        }
         self.with_context("TextEditor::normalize_visual_position", |raw| unsafe {
             VisualPosition::from_raw(sys::TextEditor_NormalizePos_VisPos(
                 raw,

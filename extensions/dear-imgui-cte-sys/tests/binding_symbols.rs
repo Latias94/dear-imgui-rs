@@ -54,6 +54,7 @@ fn representative_upstream_and_bridge_symbols_are_generated() {
     let _ = sys::dear_imgui_cte_text_editor_set_change_callback;
     let _ = sys::dear_imgui_cte_text_editor_reset_autocomplete;
     let _ = sys::dear_imgui_cte_text_editor_clear_callbacks;
+    let _ = sys::dear_imgui_cte_text_editor_cancel_transaction_aggregation;
     let _ = sys::dear_imgui_cte_set_change_callback;
     let _ = sys::dear_imgui_cte_set_transaction_callback;
     let _ = sys::dear_imgui_cte_set_insert_callback;
@@ -67,6 +68,7 @@ fn representative_upstream_and_bridge_symbols_are_generated() {
     let _ = sys::dear_imgui_cte_set_text_hover_callback;
     let _ = sys::dear_imgui_cte_set_language_change_callback;
     let _ = sys::dear_imgui_cte_set_custom_function_callback;
+    let _ = sys::dear_imgui_cte_key_mappings_create_empty;
     let _ = sys::dear_imgui_cte_key_mappings_create_default;
     let _ = sys::dear_imgui_cte_key_mappings_clone_from_editor;
     let _ = sys::dear_imgui_cte_key_mappings_destroy;

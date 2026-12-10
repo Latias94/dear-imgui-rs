@@ -71,6 +71,7 @@ impl TextEditorRenderer<'_, '_> {
                 self.window_flags.bits(),
             )
         })?;
+        self.editor.aggregation_depth = 0;
         let visible = self.ui.is_item_visible();
         self.editor.layout_ready |= visible;
         self.editor.rendered_frame = visible.then(|| self.ui.frame_count());

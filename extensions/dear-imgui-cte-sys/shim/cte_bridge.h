@@ -80,6 +80,8 @@ CIMGUI_API DearImGuiCteStatus dear_imgui_cte_text_editor_reset_autocomplete(
     TextEditor* editor) DEAR_IMGUI_CTE_NOEXCEPT;
 CIMGUI_API DearImGuiCteStatus dear_imgui_cte_text_editor_clear_callbacks(
     TextEditor* editor) DEAR_IMGUI_CTE_NOEXCEPT;
+CIMGUI_API DearImGuiCteStatus dear_imgui_cte_text_editor_cancel_transaction_aggregation(
+    TextEditor* editor) DEAR_IMGUI_CTE_NOEXCEPT;
 
 CIMGUI_API DearImGuiCteStatus dear_imgui_cte_set_change_callback(
     TextEditor* editor,
@@ -211,6 +213,8 @@ CIMGUI_API DearImGuiCteStatus dear_imgui_cte_autocomplete_state_set_promise(
     DearImGuiCteAutocompleteState* state,
     bool promised) DEAR_IMGUI_CTE_NOEXCEPT;
 
+CIMGUI_API KeyMappings*
+dear_imgui_cte_key_mappings_create_empty(void) DEAR_IMGUI_CTE_NOEXCEPT;
 CIMGUI_API KeyMappings*
 dear_imgui_cte_key_mappings_create_default(void) DEAR_IMGUI_CTE_NOEXCEPT;
 CIMGUI_API KeyMappings* dear_imgui_cte_key_mappings_clone_from_editor(

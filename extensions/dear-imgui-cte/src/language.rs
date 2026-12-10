@@ -82,8 +82,15 @@ impl Language {
         }
     }
 
-    /// Finds a built-in language by its case-sensitive registry name, such as `C++`.
+    /// Finds a built-in language by its case-sensitive registry name, such as `C++` or `G-code`.
+    ///
+    /// Also recognizes `"Gcode"` (reported by [`crate::TextEditor::language_name`] for
+    /// [`Language::Gcode`]) so `Language::from_name(&editor.language_name()?)` round-trips for
+    /// every built-in language.
     pub fn from_name(name: &str) -> Option<Self> {
+        if name == "Gcode" {
+            return Some(Self::Gcode);
+        }
         Self::ALL
             .into_iter()
             .find(|language| language.name() == name)

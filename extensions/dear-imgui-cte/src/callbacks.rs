@@ -276,6 +276,9 @@ impl TextEditor {
     }
 
     /// Installs a callback for each inserted or deleted transaction segment.
+    ///
+    /// Note that upstream `TextEditor::Transactions::undo` applies actions in reverse order to the
+    /// document while emitting transaction callback entries in forward action order.
     pub fn set_transaction_callback<F>(&mut self, callback: F) -> CteResult<()>
     where
         F: for<'a> FnMut(TextChange<'a>) + 'static,
@@ -837,9 +840,12 @@ unsafe extern "C" fn custom_function_trampoline(
     abort_on_panic(
         "dear-imgui-cte: panic in custom-function callback",
         || unsafe {
+            let Some(key_chord) = KeyChord::try_from_raw(keychord) else {
+                return;
+            };
             CallbackSlot::invoke(
                 userdata.cast::<CallbackSlot<CustomFunctionCallback>>(),
-                |callback| callback(KeyChord::from_raw(keychord)),
+                |callback| callback(key_chord),
             );
         },
     );
