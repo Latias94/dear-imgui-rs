@@ -8,7 +8,9 @@ Changelog prose uses soft wrapping: do not hard-wrap paragraphs or bullet text j
 
 ## [Unreleased]
 
-Upgrade the workspace crates together and rebuild custom core archives. See the [0.24 migration guide](docs/MIGRATING_0_24.md) and [PR #104](https://github.com/Latias94/dear-imgui-rs/pull/104).
+## [0.24.0] - 2026-12-10
+
+Upgrade all 30 workspace crates together and rebuild custom core and extension archives or browser providers. See the [0.24 migration guide](https://github.com/Latias94/dear-imgui-rs/blob/v0.24.0/docs/MIGRATING_0_24.md), [compatibility matrix](https://github.com/Latias94/dear-imgui-rs/blob/v0.24.0/docs/COMPATIBILITY.md#024-release-train), and [PR #104](https://github.com/Latias94/dear-imgui-rs/pull/104).
 
 ### Breaking Changes and Migration
 
@@ -31,13 +33,15 @@ Upgrade the workspace crates together and rebuild custom core archives. See the 
 
 - WGPU and Ash managed textures upload dirty rectangles and preserve resources still referenced by earlier work. WGPU, Ash, and Glow with an owned native context release renderer resources on drop under their documented ownership contracts.
 - WGPU, Ash, and Glow decode interpolated vertex tint before modulating with the sampled color in their sRGB rendering modes. Bevy defaults to linear HDR compositing and offers an explicit `CompositingSpace::Srgb` option for a `Camera2d` overlay. Reported by [@lysenika](https://github.com/lysenika) in [issue #103](https://github.com/Latias94/dear-imgui-rs/issues/103).
-- Upstream native stack updated to official Dear ImGui **v1.93.1** (`144727fad` via `cimgui` `cf9faa028a`, including `imstb_truetype.h` 1.27 and DX12/Metal/Win32/SDL3/FreeType fixes), Dear ImGui Test Engine `9aec5439df`, and `cimCTE` `c0292b2159` (`ImGuiColorTextEdit` `17981ba721`). `StbTrueTypeFontData` validation matches `stb_truetype 1.27` format-4 `idDelta` mapping and composite-glyph offset scaling rules. See the [0.24 compatibility matrix](docs/COMPATIBILITY.md#024-development-workspace).
+- Upstream native stack updated to official Dear ImGui **v1.93.1** (`144727fad` via `cimgui` `cf9faa028a`, including `imstb_truetype.h` 1.27 and DX12/Metal/Win32/SDL3/FreeType fixes), Dear ImGui Test Engine `9aec5439df`, and `cimCTE` `c0292b2159` (`ImGuiColorTextEdit` `17981ba721`). `StbTrueTypeFontData` validation matches `stb_truetype 1.27` format-4 `idDelta` mapping and composite-glyph offset scaling rules. See the [0.24 compatibility matrix](https://github.com/Latias94/dear-imgui-rs/blob/v0.24.0/docs/COMPATIBILITY.md#024-release-train).
 
 ### Fixed
 
 - File-browser modals apply initial size to the `Ui` that owns the dialog when multiple ImGui contexts are live.
 - SDL3 platform sessions can serve distinct windows and contexts in one process. SDLGPU3 secondary viewports preserve the attachment on `NoRendererClear` and clear transparent windows with zero alpha.
 - Pass Winit's display handle to WGPU for GL presentation on X11. Contributed by [@vrtulka23](https://github.com/vrtulka23) in [PR #102](https://github.com/Latias94/dear-imgui-rs/pull/102).
+- `dear-implot-sys` uses a platform-accurate `struct tm` layout in `ImPlotContext` across Windows, Unix, and Emscripten WASM so fields following `Tm` (`TempDouble1`, `TempDouble2`, `NextPlotData`, `InputMap`) match native C++ offsets on every target.
+- `FontSource::default_font_with_size` and explicit `FontConfig::size_pixels` evaluate Dear ImGui 1.93.1's default-font heuristic using the requested pixel size, and `dear-imgui-bevy` preserves native multi-viewport desktop metrics across `PreUpdate` input routing, resize, DPI events, and headless legacy atlas builds.
 
 ## [0.23.0] - 2026-11-23
 

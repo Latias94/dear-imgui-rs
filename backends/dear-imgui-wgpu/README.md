@@ -394,7 +394,7 @@ replacements are preserved rather than overwritten.
 
 ## WGPU version
 
-The 0.24 development workspace uses WGPU 30 and requires Rust 1.97.1 or newer.
+The `0.24` release train uses WGPU 30 and requires Rust 1.97.1 or newer.
 Upgrade all `dear-*` dependencies together. [0.24 migration guide](../../docs/MIGRATING_0_24.md)
 
 ## What You Get
@@ -419,7 +419,7 @@ Upgrade all `dear-*` dependencies together. [0.24 migration guide](../../docs/MI
 
 | Track | wgpu support |
 |-------|--------------|
-| `0.24` | 30 |
+| `0.24.0` | 30 |
 | `0.23.0` | 30 (default), 29 (`wgpu-29`), 28 (`wgpu-28`), 27 (`wgpu-27`) |
 | `0.22.0` | 30 (default), 29 (`wgpu-29`), 28 (`wgpu-28`), 27 (`wgpu-27`) |
 | `0.21.0` | 30 (default), 29 (`wgpu-29`), 28 (`wgpu-28`), 27 (`wgpu-27`) |

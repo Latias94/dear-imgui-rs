@@ -12,12 +12,12 @@ native and WebAssembly targets.
 
 ## Compatibility
 
-This Preview crate requires Rust 1.95 or newer. Use `dear-imgui-rs` and `dear-imgui-cte-sys` from the same `0.23` release train. Rebuild custom archives and browser providers with the [pinned CTE sources](../dear-imgui-cte-sys/README.md#compatibility-and-provenance). For build settings carried forward from 0.21, see the [0.22 native build policy migration](../../docs/COMPATIBILITY.md#0220-native-build-policy).
+This Preview crate requires Rust 1.97.1 or newer. Use `dear-imgui-rs` and `dear-imgui-cte-sys` from the same `0.24` release train. Rebuild custom archives and browser providers with the [pinned CTE sources](../dear-imgui-cte-sys/README.md#compatibility-and-provenance). For build settings carried forward from 0.21, see the [0.22 native build policy migration](../../docs/COMPATIBILITY.md#0220-native-build-policy).
 
 ```toml
 [dependencies]
-dear-imgui-rs = "0.23"
-dear-imgui-cte = "0.23"
+dear-imgui-rs = "0.24"
+dear-imgui-cte = "0.24"
 ```
 
 ## Quick Start

@@ -2,9 +2,9 @@
 
 Low-level FFI bindings for Dear ImGui Test Engine via a small C shim over the upstream C++ API.
 
-Pair this crate with `dear-imgui-sys` from the `0.23` release train. Applications can use the [safe Test Engine wrapper](../dear-imgui-test-engine/README.md).
+Pair this crate with `dear-imgui-sys` from the `0.24` release train. Applications can use the [safe Test Engine wrapper](../dear-imgui-test-engine/README.md).
 
-- The 0.24 development workspace source build uses [Dear ImGui Test Engine at `9aec5439df`](https://github.com/ocornut/imgui_test_engine/tree/9aec5439dffb037c26b1ecc69727af6a51c65cbf).
+- The `0.24` release train source build uses [Dear ImGui Test Engine at `9aec5439df`](https://github.com/ocornut/imgui_test_engine/tree/9aec5439dffb037c26b1ecc69727af6a51c65cbf).
 - Submodule path: `extensions/dear-imgui-test-engine-sys/third-party/imgui_test_engine`
 
 ## ABI Contract

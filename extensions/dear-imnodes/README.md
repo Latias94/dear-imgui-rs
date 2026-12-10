@@ -22,13 +22,13 @@ Safe, idiomatic Rust bindings for [ImNodes](https://github.com/Nelarius/imnodes)
 
 ## Compatibility
 
-Use Rust 1.95 or newer and keep all `dear-*` dependencies on the `0.23` release train. See the [0.23 migration notes](../../docs/COMPATIBILITY.md#023-release-train).
+Use Rust 1.97.1 or newer and keep all `dear-*` dependencies on the `0.24` release train. See the [0.24 migration notes](../../docs/COMPATIBILITY.md#024-release-train).
 
 | Item              | Version |
 |-------------------|---------|
-| Crate             | 0.23.0  |
-| dear-imgui-rs     | 0.23.0  |
-| dear-imnodes-sys  | 0.23.0  |
+| Crate             | 0.24.0  |
+| dear-imgui-rs     | 0.24.0  |
+| dear-imnodes-sys  | 0.24.0  |
 
 On `wasm32-unknown-unknown`, enable `wasm` on `dear-imnodes` and direct `dear-imgui-rs` dependencies. Rebuild the application and its `imgui-sys-v1` provider together. See the [browser runtime setup](../../docs/WASM.md#runtime-model).
 

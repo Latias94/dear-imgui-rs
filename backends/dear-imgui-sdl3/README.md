@@ -64,43 +64,43 @@ The OpenGL3 quick start uses these dependencies.
 
 ```toml
 [dependencies]
-dear-imgui-rs = "0.23"
-dear-imgui-sdl3 = { version = "0.23", features = ["opengl3-renderer"] }
+dear-imgui-rs = "0.24"
+dear-imgui-sdl3 = { version = "0.24", features = ["opengl3-renderer"] }
 sdl3 = "0.22.1"
 ```
 
 Platform-only usage (SDL3 + WGPU/Glow, no official OpenGL3 renderer):
 
 ```toml
-dear-imgui-sdl3 = { version = "0.23", default-features = false }
+dear-imgui-sdl3 = { version = "0.24", default-features = false }
 ```
 
 Enable the official OpenGL3 renderer:
 
 ```toml
-dear-imgui-sdl3 = { version = "0.23", features = ["opengl3-renderer"] }
+dear-imgui-sdl3 = { version = "0.24", features = ["opengl3-renderer"] }
 ```
 
 Enable the official SDLRenderer3 renderer:
 
 ```toml
-dear-imgui-sdl3 = { version = "0.23", features = ["sdlrenderer3-renderer"] }
+dear-imgui-sdl3 = { version = "0.24", features = ["sdlrenderer3-renderer"] }
 ```
 
 Enable the official SDLGPU3 renderer:
 
 ```toml
-dear-imgui-sdl3 = { version = "0.23", features = ["sdlgpu3-renderer"] }
+dear-imgui-sdl3 = { version = "0.24", features = ["sdlgpu3-renderer"] }
 ```
 
 ## Compatibility
 
-The `0.23` backend requires Rust 1.95 or newer. Use `sdl3 = "0.22.1"` in applications that pass SDL windows, events, or renderer objects to it. The 0.22.0 backend used `sdl3` 0.20.0 and `sdl3-sys` 0.7.2 for SDL 3.4.18. See the [0.22 baseline](../../docs/COMPATIBILITY.md#022-release-train) and the [0.23 migration notes](../../docs/COMPATIBILITY.md#023-release-train).
+The `0.24` backend requires Rust 1.97.1 or newer. Use `sdl3 = "0.22.1"` in applications that pass SDL windows, events, or renderer objects to it. The 0.22.0 backend used `sdl3` 0.20.0 and `sdl3-sys` 0.7.2 for SDL 3.4.18. See the [0.22 baseline](../../docs/COMPATIBILITY.md#022-release-train) and the [0.24 migration notes](../../docs/COMPATIBILITY.md#024-release-train).
 
 | Item          | Version  |
 |---------------|----------|
-| Crate         | 0.23.0  |
-| dear-imgui-rs | 0.23.0  |
+| Crate         | 0.24.0  |
+| dear-imgui-rs | 0.24.0  |
 | sdl3          | 0.22.1   |
 | sdl3-sys      | 0.7.3    |
 | SDL native headers used by the bindings | 3.4.20 |
@@ -578,7 +578,7 @@ Example:
 
 ```toml
 [dependencies]
-dear-imgui-sdl3 = { version = "0.23", features = ["opengl3-renderer"] }
+dear-imgui-sdl3 = { version = "0.24", features = ["opengl3-renderer"] }
 sdl3 = { version = "0.22.1", features = ["build-from-source"] }
 ```
 

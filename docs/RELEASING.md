@@ -185,25 +185,25 @@ These checks generate/use bindings only and won’t build/link native code.
 Preparation and validation remain separate because preparation intentionally changes the worktree:
 
 ```bash
-python3 tools/tasks.py release-prepare 0.23.0
+python3 tools/tasks.py release-prepare 0.24.0
 git diff
 git add -p
 # Stage reviewed new files explicitly with git add -- <path>.
-git commit -m "chore(release): prepare v0.23.0"
+git commit -m "chore(release): prepare v0.24.0"
 python3 tools/tasks.py release-check
 ```
 
 After the candidate is merged to `main` and normal CI is green, run the single release entry point:
 
 ```bash
-gh workflow run release.yml --ref main -f tag=v0.23.0
+gh workflow run release.yml --ref main -f tag=v0.24.0
 ```
 
 `release.yml` binds the tag, workspace version, `main` ref, and exact candidate;
 requires a successful `main` push CI run for that SHA; builds and consumes all
 five prebuilt targets; atomically creates or verifies the candidate tag inside
 the protected environment before the first upload; publishes the complete
-29-package train with crates.io Trusted Publishing; verifies every exact
+30-package train with crates.io Trusted Publishing; verifies every exact
 version; then validates asset names and SHA-256 digests before completing the
 checksummed GitHub Release. A rerun accepts only an identical existing asset
 subset and never overwrites a differing same-name asset. See
@@ -213,11 +213,11 @@ subset and never overwrites a differing same-name asset. See
 
 Before dispatching, verify:
 
-- Root `workspace.package.version` is correct, all 29 publishable manifests inherit it, internal dependencies inherit root workspace declarations, and `CHANGELOG.md` has matching release notes.
+- Root `workspace.package.version` is correct, all 30 publishable manifests inherit it, internal dependencies inherit root workspace declarations, and `CHANGELOG.md` has matching release notes.
 - Binding profiles reproduce, packaged sys crates work without Git metadata, and `docs.rs` offline routes remain valid.
 - Compatibility documentation and examples reflect public API or dependency changes.
 - The candidate is merged to `main`, the worktree is clean, local `release-check` passed, and normal CI is green.
-- The protected `release` environment and all 29 crates.io Trusted Publishers target `.github/workflows/release.yml`.
+- The protected `release` environment and all 30 crates.io Trusted Publishers target `.github/workflows/release.yml`.
 - No release tag was manually created for a different commit.
 
 ## Notes

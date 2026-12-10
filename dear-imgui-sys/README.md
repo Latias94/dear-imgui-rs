@@ -6,7 +6,7 @@ Low-level Rust bindings for Dear ImGui via cimgui (C API) and checked-in pregene
 
 This crate provides unsafe Rust bindings to Dear ImGui v1.93.1 (docking branch) using the [cimgui](https://github.com/cimgui/cimgui) C API. The core `ig*` API crosses a C ABI boundary. C++ backend integration and callback-bearing platform APIs use explicit repository-owned shims because their compiler ABI still matters, especially on MSVC.
 
-Use Rust 1.95 or newer and keep all `dear-*` crates on the `0.23` release train. Rebuild custom native archives for the 0.23 platform callback hooks, even when the upstream Dear ImGui revision matches an older build. For environment settings carried forward from 0.21, see the [0.22 native build policy migration](../docs/COMPATIBILITY.md#0220-native-build-policy).
+Use Rust 1.97.1 or newer and keep all `dear-*` crates on the `0.24` release train. Rebuild custom native archives for the 0.24 Dear ImGui v1.93.1 sources and platform callback shims rather than reusing archives from earlier release trains. For environment settings carried forward from 0.21, see the [0.22 native build policy migration](../docs/COMPATIBILITY.md#0220-native-build-policy).
 
 ## Key Features
 
@@ -61,7 +61,7 @@ export IMGUI_SYS_LIB_DIR=/path/to/extracted/dear-imgui-artifact/lib
 cargo build -p dear-imgui-sys
 
 # Option B: Use a package-tool-generated local archive or HTTP(S) URL.
-export IMGUI_SYS_PREBUILT_URL=/path/to/dear-imgui-prebuilt-0.23.0-x86_64-unknown-linux-gnu-static.tar.gz
+export IMGUI_SYS_PREBUILT_URL=/path/to/dear-imgui-prebuilt-0.24.0-x86_64-unknown-linux-gnu-static.tar.gz
 cargo build -p dear-imgui-sys --features prebuilt
 
 # Option C: Enable HTTP(S) downloads / auto-download from GitHub releases
@@ -219,7 +219,7 @@ WebAssembly support for Dear ImGui in this workspace follows the same **import-s
 
 - Rust code links against a WASM import module named `imgui-sys-v1` that provides the cimgui (C API) implementation.
 - The main application (Rust + winit + wgpu) targets `wasm32-unknown-unknown` and uses `wasm-bindgen`.
-- The Emscripten provider contains Dear ImGui, cimgui and the native extension code. In 0.23 the Rust application imports the provider's memory and function table and uses `WasmProviderAllocator` as its global allocator. Rebuild the application and provider together when upgrading from 0.22.
+- The Emscripten provider contains Dear ImGui, cimgui and the native extension code. In 0.24 the Rust application imports the provider's memory and function table and uses `WasmProviderAllocator` as its global allocator. Rebuild the application and provider together when upgrading from 0.22.
 
 Provider ABI v1 includes the repository's checked numeric formatting and
 parsing source transform. Older v0 providers are not compatible and must be
@@ -232,20 +232,20 @@ The provider name is fixed; generation commands do not accept an alternate
 import module. Enabling `wasm` on a native target is allowed and does not select
 the WASM binding profile.
 
-Build the Rust module with `xtask web-demo` and the matching provider with `xtask build-cimgui-provider`. The 0.23.0 lockfile uses `wasm-bindgen` 0.2.130, so install `wasm-bindgen-cli` 0.2.130. CI builds the provider with Emscripten 7.0.1. See the [browser runtime setup](../docs/WASM.md#runtime-model) and the [web demo](../examples-wasm/README.md).
+Build the Rust module with `xtask web-demo` and the matching provider with `xtask build-cimgui-provider`. The 0.24.0 lockfile uses `wasm-bindgen` 0.2.130, so install `wasm-bindgen-cli` 0.2.130. CI builds the provider with Emscripten 7.0.1. See the [browser runtime setup](../docs/WASM.md#runtime-model) and the [web demo](../examples-wasm/README.md).
 
 ## Basic Usage
 
 This is a low-level sys crate providing unsafe FFI bindings. Most users should use the higher-level [`dear-imgui-rs`](https://crates.io/crates/dear-imgui-rs) crate instead, which provides safe Rust wrappers.
 
-Use the matching 0.23 dependency.
+Use the matching 0.24 dependency.
 
 ```toml
 [dependencies]
-dear-imgui-sys = "0.23"
+dear-imgui-sys = "0.24"
 
 # Alternatively, enable native FreeType (replace the preceding dependency entry).
-# dear-imgui-sys = { version = "0.23", features = ["freetype"] }
+# dear-imgui-sys = { version = "0.24", features = ["freetype"] }
 ```
 
 ### Direct FFI Usage (Advanced)
@@ -285,7 +285,7 @@ can expose optional backend shim modules behind `backend-shim-*` features:
 
 ```toml
 [dependencies]
-dear-imgui-sys = { version = "0.23", features = ["backend-shim-opengl3"] }
+dear-imgui-sys = { version = "0.24", features = ["backend-shim-opengl3"] }
 ```
 
 These features expose self-contained modules such as:
@@ -455,7 +455,7 @@ There are two first-class Android directions.
 
    ```toml
    [dependencies]
-   dear-imgui-sys = { version = "0.23", features = ["backend-shim-android", "backend-shim-opengl3"] }
+   dear-imgui-sys = { version = "0.24", features = ["backend-shim-android", "backend-shim-opengl3"] }
    ```
 
    Use the raw `dear-imgui-sys` context and frame API with

@@ -117,7 +117,7 @@ Centralize all prebuilt download/extract/naming logic via the shared helper crat
   Use at least the matching full release version so a lockfile cannot retain a helper that lacks the required APIs:
   ```toml
   [build-dependencies]
-  build-support = { package = "dear-imgui-build-support", version = "0.23.0", features = ["binding-spec"] }
+  build-support = { package = "dear-imgui-build-support", version = "0.24.0", features = ["binding-spec"] }
   ```
 
   Workspace members should inherit the repository catalog instead:

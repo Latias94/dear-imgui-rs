@@ -29,12 +29,12 @@ File dialogs and in-UI file browser for `dear-imgui-rs` with two backends:
 
 ## Compatibility
 
-Use Rust 1.95 or newer and keep all `dear-*` dependencies on the `0.23` release train. See the [0.23 migration notes](../../docs/COMPATIBILITY.md#023-release-train).
+Use Rust 1.97.1 or newer and keep all `dear-*` dependencies on the `0.24` release train. See the [0.24 migration notes](../../docs/COMPATIBILITY.md#024-release-train).
 
 | Item          | Version |
 |---------------|---------|
-| Crate         | 0.23.0  |
-| dear-imgui-rs | 0.23.0  |
+| Crate         | 0.24.0  |
+| dear-imgui-rs | 0.24.0  |
 | Native dialogs (`native-rfd`) | rfd 0.18 |
 | Local file dates (`imgui`) | Jiff 1.0.2 |
 
@@ -629,7 +629,7 @@ with `ThumbnailCache::invalidate`.
   ```toml
   [dependencies]
   dear-file-browser = "0.24"
-  dear-imgui-rs = { version = "0.23", features = ["wasm"] }
+  dear-imgui-rs = { version = "0.24", features = ["wasm"] }
   ```
 
   For a browser file picker, use `rfd::AsyncFileDialog` directly and retain its

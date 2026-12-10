@@ -10,7 +10,7 @@ The backend owns Dear ImGui Contexts on Bevy's main thread, routes Bevy window i
 | --- | --- |
 | Rust | `1.97.1` or newer |
 | Bevy | exactly `0.20.1` |
-| dear-imgui-rs | matching `0.23` release train |
+| dear-imgui-rs | matching `0.24` release train |
 
 `dear-imgui-bevy` defaults to the renderer plus deterministic Bevy UI ordering. Native multi-viewport is supported through an explicit feature and runtime opt-in. WASM supports the normal and headless feature sets but cannot create native platform windows.
 
@@ -20,21 +20,21 @@ on the same Bevy release when an application resolves dependencies with its own 
 
 ## Installation
 
-Both the `0.23` and `0.22` release trains target Bevy exactly `0.20.1`. Backend `0.21.0` and the `0.20` train target Bevy `0.20.0`. Backend `0.19.0` targets Bevy `0.19.1`.
+The `0.24`, `0.23`, and `0.22` release trains target Bevy exactly `0.20.1`. Backend `0.21.0` and the `0.20` train target Bevy `0.20.0`. Backend `0.19.0` targets Bevy `0.19.1`.
 
 ```toml
 [dependencies]
 bevy = "=0.20.1"
-dear-imgui-bevy = "0.23"
-dear-imgui-rs = "0.23"
+dear-imgui-bevy = "0.24"
+dear-imgui-rs = "0.24"
 ```
 
-Keep Bevy and its subcrates at `0.20.1` when upgrading `dear-*` dependencies from `0.22` to `0.23`. For older applications, see the [0.22 native build policy](../../docs/COMPATIBILITY.md#0220-native-build-policy) and the [0.23 migration notes](../../docs/COMPATIBILITY.md#023-release-train).
+Keep Bevy and its subcrates at `0.20.1` when upgrading `dear-*` dependencies from `0.23` to `0.24`. For older applications, see the [0.22 native build policy](../../docs/COMPATIBILITY.md#0220-native-build-policy) and the [0.24 migration notes](../../docs/COMPATIBILITY.md#024-release-train).
 
 For a headless integration that drives private UI passes without installing the Bevy renderer:
 
 ```toml
-dear-imgui-bevy = { version = "0.23", default-features = false }
+dear-imgui-bevy = { version = "0.24", default-features = false }
 ```
 
 ## Quick Start

@@ -2,7 +2,7 @@
 
 Extensions in this workspace build on top of `dear-imgui-sys` (cimgui C API) and `dear-imgui-rs` to provide extra functionality like plotting, 3D gizmos, and reflection-based UI helpers.
 
-Use `version = "0.23"` for the core and extensions. All 29 publishable packages share the `0.23.0` release. When building from Git, select the same revision for all `dear-*` crates. The native source links below identify the revisions used to build this release.
+Use `version = "0.24"` for the core and extensions. All 30 publishable packages share the `0.24.0` release. When building from Git, select the same revision for all `dear-*` crates. The native source links below identify the revisions used to build this release.
 
 | Extension | Description | Status | Rust crate | Native sources or implementation |
 | --- | --- | --- | --- | --- |
@@ -35,7 +35,7 @@ Key points:
 
 ## Build Modes
 
-The core and seven prebuilt-capable extension sys crates follow the shared [0.22 native build policy](../docs/COMPATIBILITY.md#0220-native-build-policy). Test Engine is source-only. Build custom native archives and browser providers from the matching 0.23.0 sources. Each `-sys` README describes its artifact requirements.
+The core and seven prebuilt-capable extension sys crates follow the shared [0.22 native build policy](../docs/COMPATIBILITY.md#0220-native-build-policy). Test Engine is source-only. Build custom native archives and browser providers from the matching 0.24.0 sources. Each `-sys` README describes its artifact requirements.
 
 - Source build (default): compile upstream C/C++ sources with `cc`.
 - Matching prebuilt: select one compatible library directory, archive, or package directory. Explicit selectors are mutually exclusive and authoritative; missing or incompatible artifacts stop the build.

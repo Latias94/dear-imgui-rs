@@ -23,14 +23,14 @@ Use compatible stable requirements:
 
 ```toml
 [dependencies]
-dear-imgui-rs = "0.23"
-dear-imgui-reflect = "0.23"
+dear-imgui-rs = "0.24"
+dear-imgui-reflect = "0.24"
 ```
 
 Optional math support:
 
 ```toml
-dear-imgui-reflect = { version = "0.23", features = ["glam", "mint"] }
+dear-imgui-reflect = { version = "0.24", features = ["glam", "mint"] }
 glam = "0.34"
 mint = "0.5"
 ```
@@ -227,13 +227,13 @@ See `examples/03-features/reflect_demo.rs` for a complete inspector and
 
 ## Compatibility
 
-Use Rust 1.95 or newer and keep all `dear-*` dependencies on the `0.23` release train. See the [0.23 migration notes](../../docs/COMPATIBILITY.md#023-release-train).
+Use Rust 1.97.1 or newer and keep all `dear-*` dependencies on the `0.24` release train. See the [0.24 migration notes](../../docs/COMPATIBILITY.md#024-release-train).
 
 | Item | Version |
 |---|---|
-| Crate | 0.23.0 |
-| dear-imgui-rs | 0.23.0 |
-| dear-imgui-reflect-derive (default `derive` feature) | 0.23.0 |
+| Crate | 0.24.0 |
+| dear-imgui-rs | 0.24.0 |
+| dear-imgui-reflect-derive (default `derive` feature) | 0.24.0 |
 
 ## License
 

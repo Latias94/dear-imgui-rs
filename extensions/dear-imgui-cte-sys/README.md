@@ -13,7 +13,7 @@ length-aware filters, transactions, and autocomplete configuration.
 
 ## Compatibility and Provenance
 
-This Preview crate requires Rust 1.95 or newer. Use `dear-imgui-cte-sys`, `dear-imgui-cte`, and `dear-imgui-sys` from the same `0.23` release train or Git revision. The source build links the Dear ImGui and cimgui core supplied by `dear-imgui-sys`.
+This Preview crate requires Rust 1.97.1 or newer. Use `dear-imgui-cte-sys`, `dear-imgui-cte`, and `dear-imgui-sys` from the same `0.24` release train or Git revision. The source build links the Dear ImGui and cimgui core supplied by `dear-imgui-sys`.
 
 The checked-in binding and source identity is:
 
