@@ -19,9 +19,9 @@ The checked-in binding and source identity is:
 
 | Component | Revision |
 | --- | --- |
-| `cimCTE` `main_goossens` | `dbf2abe4841b9dd8a3f1f1864038ac9d60155c5e` |
-| nested ImGuiColorTextEdit | `7515d1c765f8f9d47cd704fd3fbd20eb03fcc304` |
-| Dear ImGui baseline | v1.93.1 WIP docking through the workspace cimgui pin |
+| `cimCTE` `main_goossens` | `c0292b2159b1c7967de0128c32d88fe0c34b7710` |
+| nested ImGuiColorTextEdit | `17981ba721317e27b84f5c0e1db7b9c53a1cdb55` |
+| Dear ImGui baseline | v1.93.1 docking through the workspace cimgui pin |
 
 Native and WASM snapshots are generated from one canonical C++20 specification
 covering `cimCTE.h` and `shim/cte_bridge.h`. Ordinary builds use checked-in

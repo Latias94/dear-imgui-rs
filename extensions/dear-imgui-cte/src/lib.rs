@@ -42,6 +42,7 @@ mod callbacks;
 mod context;
 mod error;
 mod font;
+mod key_mappings;
 mod language;
 mod palette;
 mod text_diff;
@@ -58,6 +59,7 @@ pub use callbacks::{
 };
 pub use error::{CteError, CteResult};
 pub use font::{dejavu_font_source, noto_sans_sc_font_source};
+pub use key_mappings::{EditorFunction, KeyMapping, KeyMappings};
 pub use language::Language;
 pub use palette::{Palette, PaletteColor};
 pub use text_diff::{TextDiff, TextDiffRenderer};

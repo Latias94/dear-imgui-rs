@@ -4,7 +4,7 @@ Low-level Rust bindings for Dear ImGui via cimgui (C API) and checked-in pregene
 
 ## Overview
 
-This crate provides unsafe Rust bindings to Dear ImGui v1.93.1 WIP (docking branch) using the [cimgui](https://github.com/cimgui/cimgui) C API. The core `ig*` API crosses a C ABI boundary. C++ backend integration and callback-bearing platform APIs use explicit repository-owned shims because their compiler ABI still matters, especially on MSVC.
+This crate provides unsafe Rust bindings to Dear ImGui v1.93.1 (docking branch) using the [cimgui](https://github.com/cimgui/cimgui) C API. The core `ig*` API crosses a C ABI boundary. C++ backend integration and callback-bearing platform APIs use explicit repository-owned shims because their compiler ABI still matters, especially on MSVC.
 
 Use Rust 1.95 or newer and keep all `dear-*` crates on the `0.23` release train. Rebuild custom native archives for the 0.23 platform callback hooks, even when the upstream Dear ImGui revision matches an older build. For environment settings carried forward from 0.21, see the [0.22 native build policy migration](../docs/COMPATIBILITY.md#0220-native-build-policy).
 
@@ -12,7 +12,7 @@ Use Rust 1.95 or newer and keep all `dear-*` crates on the `0.23` release train.
 
 - **cimgui C API**: A deliberate C boundary for the core `ig*` API
 - **Docking Support**: Full docking support; PlatformIO primitives for backend-specific native multi-viewport routes
-- **Modern Dear ImGui**: Based on Dear ImGui v1.93.1 WIP docking branch
+- **Modern Dear ImGui**: Based on Dear ImGui v1.93.1 docking branch
 - **Cross-platform**: Consistent builds on Windows (MSVC, MinGW-GCC, and GNU/LLVM), Linux, macOS, and WebAssembly
 - **Prebuilt Binaries**: Optional prebuilt static libraries for faster builds
 - **Offline-friendly**: Pregenerated bindings for normal builds, docs.rs, and offline environments
@@ -528,8 +528,8 @@ require both source submodules to be clean and to match the recorded revisions.
 
 ### Version Information
 
-- Dear ImGui 1.93.1 WIP (docking) at [`d88f238d1d`](https://github.com/ocornut/imgui/tree/d88f238d1d363ef387382b2e29ad12cf96f826ac)
-- cimgui `docking_inter` at [`5d7cc7e12d`](https://github.com/cimgui/cimgui/tree/5d7cc7e12de9a868bbecc00ce2ed74e58d266f1c), also used by 0.21.0 and 0.22.0
+- Dear ImGui 1.93.1 (docking) at [`144727fad6`](https://github.com/ocornut/imgui/tree/144727fad6ded3055d388dadc4072c9c25ee1891)
+- cimgui `docking_inter` at [`cf9faa028a`](https://github.com/cimgui/cimgui/tree/cf9faa028a8965edc65a0e812da4531c5de03e42)
 - **Supported Features**: Docking, FreeType font rendering, and low-level PlatformIO/multi-viewport primitives; end-to-end status is documented per backend route
 
 ### Environment Variables

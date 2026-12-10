@@ -35,4 +35,8 @@ void dear_imgui_backend_metal_update_texture(ImTextureData* texture) noexcept {
     @try { ImGui_ImplMetal_UpdateTexture(texture); }
     @catch (...) { std::abort(); }
 }
+void dear_imgui_backend_metal_set_display_sync_enabled(bool enabled) noexcept {
+    @try { ImGui_ImplMetal_SetDisplaySyncEnabled(enabled); }
+    @catch (...) { std::abort(); }
+}
 } // extern "C"

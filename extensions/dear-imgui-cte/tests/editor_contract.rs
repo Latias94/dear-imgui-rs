@@ -109,11 +109,11 @@ fn upstream_configuration_defaults_remain_representable() {
     editor.set_tab_size(255).unwrap();
     assert_eq!(editor.tab_size(), 255);
 
-    assert!(editor.is_find_replace_enabled());
     assert!(editor.shows_current_line_highlight());
-    editor.set_find_replace_enabled(false);
+    assert!(editor.uses_short_tabs());
+    editor.set_short_tabs(false);
     editor.set_show_current_line_highlight(false);
-    assert!(!editor.is_find_replace_enabled());
+    assert!(!editor.uses_short_tabs());
     assert!(!editor.shows_current_line_highlight());
     assert!(editor.set_tab_size(256).is_err());
     assert!(editor.set_tab_size(usize::MAX).is_err());
@@ -135,6 +135,9 @@ fn registry_resolves_builtin_names_and_case_sensitive_extensions() {
             (".jl", Language::Julia),
             (".wgsl", Language::Wgsl),
             (".hpp", Language::Cpp),
+            (".js", Language::JavaScript),
+            (".sh", Language::Shell),
+            (".gcode", Language::Gcode),
         ] {
             scope.spawn(move || assert_eq!(Language::from_extension(extension), Some(language)));
         }
@@ -147,7 +150,12 @@ fn registry_resolves_builtin_names_and_case_sensitive_extensions() {
     for language in Language::ALL {
         editor.set_language(Some(language));
         assert_eq!(editor.language(), Some(language));
-        assert_eq!(editor.language_name().unwrap(), language.name());
+        let expected_definition_name = match language {
+            // Upstream TextEditorLanguages.h registers "G-code" while TextEditorGcode.h sets name = "Gcode".
+            Language::Gcode => "Gcode",
+            other => other.name(),
+        };
+        assert_eq!(editor.language_name().unwrap(), expected_definition_name);
         assert_eq!(Language::from_name(language.name()), Some(language));
     }
     assert_eq!(Language::from_name("julia"), None);
@@ -312,30 +320,20 @@ fn whole_word_boundaries_leave_punctuation_and_whitespace_in_place() {
     let context = Context::create();
     let mut editor = TextEditor::create(&context);
     editor.set_text("abc  !!def").unwrap();
+    assert_eq!(
+        editor.word_start(Position::new(0, 2)).unwrap(),
+        Position::new(0, 0)
+    );
+    assert_eq!(
+        editor.word_end(Position::new(0, 0)).unwrap(),
+        Position::new(0, 3)
+    );
     let whitespace = Position::new(0, 4);
-    assert_eq!(editor.word_start(whitespace).unwrap(), Position::new(0, 3));
-    assert_eq!(editor.word_end(whitespace).unwrap(), Position::new(0, 5));
-    assert_eq!(
-        editor.word_start_with_whole_word(whitespace, true).unwrap(),
-        whitespace
-    );
-    assert_eq!(
-        editor.word_end_with_whole_word(whitespace, true).unwrap(),
-        whitespace
-    );
+    assert_eq!(editor.word_start(whitespace).unwrap(), whitespace);
+    assert_eq!(editor.word_end(whitespace).unwrap(), whitespace);
     let punctuation = Position::new(0, 6);
-    assert_eq!(editor.word_start(punctuation).unwrap(), Position::new(0, 5));
-    assert_eq!(editor.word_end(punctuation).unwrap(), Position::new(0, 7));
-    assert_eq!(
-        editor
-            .word_start_with_whole_word(punctuation, true)
-            .unwrap(),
-        punctuation
-    );
-    assert_eq!(
-        editor.word_end_with_whole_word(punctuation, true).unwrap(),
-        punctuation
-    );
+    assert_eq!(editor.word_start(punctuation).unwrap(), punctuation);
+    assert_eq!(editor.word_end(punctuation).unwrap(), punctuation);
 }
 
 #[test]
@@ -886,4 +884,103 @@ fn fullwidth_range_endpoints_reserve_two_columns_in_the_editor() {
         }
         assert_eq!(editor.text().unwrap(), text);
     }
+}
+
+#[test]
+fn key_mappings_custom_function_and_transaction_aggregation_work() {
+    use dear_imgui_cte::{EditorFunction, KeyMapping, PaletteColor};
+    use dear_imgui_rs::{Key, KeyChord, KeyMods};
+    use std::{cell::RefCell, rc::Rc};
+
+    let mut context = render_context();
+    let mut editor = TextEditor::create(&context);
+    let mut mappings = editor.key_mappings().unwrap();
+    assert!(!mappings.entries().is_empty());
+
+    let custom_chord = KeyChord::new(Key::F13);
+    mappings.insert(custom_chord, false, EditorFunction::Custom);
+    mappings.remove_function(EditorFunction::OpenFindReplace);
+    editor.set_key_mappings(&mappings).unwrap();
+
+    let updated = editor.key_mappings().unwrap();
+    assert!(updated.entries().contains(&KeyMapping::new(
+        custom_chord,
+        false,
+        EditorFunction::Custom
+    )));
+    assert!(
+        !updated
+            .entries()
+            .iter()
+            .any(|entry| entry.function == EditorFunction::OpenFindReplace)
+    );
+
+    let fired: Rc<RefCell<Vec<KeyChord>>> = Rc::new(RefCell::new(Vec::new()));
+    let fired_cb = Rc::clone(&fired);
+    editor
+        .set_custom_function_callback(move |chord| {
+            fired_cb.borrow_mut().push(chord);
+        })
+        .unwrap();
+
+    render_editor_host(&mut context, &mut editor, None);
+    editor.focus();
+    render_editor_host(&mut context, &mut editor, None);
+    context.io_mut().add_focus_event(true);
+    context.io_mut().add_key_event(Key::F13, true);
+    render_editor_host(&mut context, &mut editor, None);
+    context.io_mut().add_key_event(Key::F13, false);
+    render_editor_host(&mut context, &mut editor, None);
+    assert_eq!(fired.borrow().as_slice(), &[custom_chord]);
+
+    editor.reset_key_mappings().unwrap();
+    assert!(
+        editor
+            .key_mappings()
+            .unwrap()
+            .entries()
+            .iter()
+            .any(|entry| entry.function == EditorFunction::OpenFindReplace)
+    );
+
+    editor.set_language(Some(Language::Cpp));
+    editor.set_text("std::vector").unwrap();
+    render_editor_host(&mut context, &mut editor, None);
+    assert_eq!(
+        editor.color_at(Position::new(0, 3)).unwrap(),
+        PaletteColor::QualifiedSeparator
+    );
+    assert!(editor.is_valid_position(Position::new(0, 5)));
+    assert!(!editor.is_valid_position(Position::new(10, 0)));
+    assert_eq!(
+        editor.normalize_position(Position::new(10, 50)),
+        Position::new(0, 11)
+    );
+
+    editor.start_transaction_aggregation();
+    editor
+        .insert_section_text(Position::new(0, 11), "<int>")
+        .unwrap();
+    editor
+        .insert_section_text(Position::new(0, 16), " v;")
+        .unwrap();
+    editor.end_transaction_aggregation();
+    assert_eq!(editor.text().unwrap(), "std::vector<int> v;");
+    editor.undo();
+    assert_eq!(editor.text().unwrap(), "std::vector");
+
+    editor.replace_all_text("int x = 1;").unwrap();
+    assert_eq!(editor.text().unwrap(), "int x = 1;");
+    assert!(editor.can_undo());
+
+    editor.set_find_caps_button_label("Case").unwrap();
+    editor.set_find_whole_word_button_label("Word").unwrap();
+    editor.set_find_close_button_label("Close").unwrap();
+
+    let mut diff = dear_imgui_cte::TextDiff::create(&context);
+    assert!(diff.uses_short_tabs());
+    diff.set_short_tabs(false);
+    assert!(!diff.uses_short_tabs());
+
+    let _ = KeyMods::CTRL;
 }

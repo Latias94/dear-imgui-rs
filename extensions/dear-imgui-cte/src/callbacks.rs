@@ -2,7 +2,7 @@ use crate::{
     CteError, CteResult, Position, Selection, error::c_string, sys, validation::duration_millis_i32,
 };
 use dear_imgui_rs::{
-    Ui,
+    KeyChord, Ui,
     ffi::{RawBox, RawCString},
 };
 use std::{
@@ -79,6 +79,7 @@ pub struct LineNumberEvent {
 }
 
 type EmptyCallback = Box<dyn FnMut()>;
+type CustomFunctionCallback = Box<dyn FnMut(KeyChord)>;
 type TransactionCallback = Box<dyn for<'a> FnMut(TextChange<'a>)>;
 type DecoratorCallback = Box<dyn FnMut(&Ui, DecoratorEvent)>;
 type CaretCallback = Box<dyn FnMut(&Ui, CaretEvent)>;
@@ -180,6 +181,7 @@ pub(crate) struct CallbackRegistry {
     text_context: Option<RawBox<UiCallbackSlot<PopupCallback>>>,
     text_hover: Option<RawBox<UiCallbackSlot<PopupCallback>>>,
     language_change: Option<RawBox<CallbackSlot<EmptyCallback>>>,
+    custom_function: Option<RawBox<CallbackSlot<CustomFunctionCallback>>>,
     pub(crate) autocomplete: Option<RawBox<CallbackSlot<AutocompleteCallback>>>,
 }
 
@@ -198,6 +200,7 @@ impl CallbackRegistry {
             text_context: None,
             text_hover: None,
             language_change: None,
+            custom_function: None,
             autocomplete: None,
         }
     }
@@ -501,6 +504,40 @@ impl TextEditor {
         Ok(())
     }
 
+    /// Installs a callback invoked whenever a key chord mapped to [`crate::EditorFunction::Custom`]
+    /// is pressed while the editor is focused.
+    pub fn set_custom_function_callback<F>(&mut self, callback: F) -> CteResult<()>
+    where
+        F: FnMut(KeyChord) + 'static,
+    {
+        const OPERATION: &str = "TextEditor::set_custom_function_callback";
+        self.clear_custom_function_callback()?;
+        let slot = RawBox::new(CallbackSlot::new(
+            Box::new(callback) as CustomFunctionCallback
+        ));
+        let userdata = slot.as_ptr().cast();
+        let status = self.try_with_context(OPERATION, |raw| unsafe {
+            sys::dear_imgui_cte_set_custom_function_callback(
+                raw,
+                Some(custom_function_trampoline),
+                userdata,
+            )
+        })?;
+        check_status(OPERATION, status)?;
+        self.callbacks.custom_function = Some(slot);
+        Ok(())
+    }
+
+    pub fn clear_custom_function_callback(&mut self) -> CteResult<()> {
+        const OPERATION: &str = "TextEditor::clear_custom_function_callback";
+        let status = self.try_with_context(OPERATION, |raw| unsafe {
+            sys::dear_imgui_cte_set_custom_function_callback(raw, None, ptr::null_mut())
+        })?;
+        check_status(OPERATION, status)?;
+        self.callbacks.custom_function = None;
+        Ok(())
+    }
+
     /// Calls `callback` synchronously for every known identifier.
     pub fn for_each_identifier<F>(&self, callback: F) -> CteResult<()>
     where
@@ -789,6 +826,21 @@ unsafe extern "C" fn language_change_trampoline(userdata: *mut c_void) {
             CallbackSlot::invoke(userdata.cast::<CallbackSlot<EmptyCallback>>(), |callback| {
                 callback()
             });
+        },
+    );
+}
+
+unsafe extern "C" fn custom_function_trampoline(
+    userdata: *mut c_void,
+    keychord: sys::ImGuiKeyChord,
+) {
+    abort_on_panic(
+        "dear-imgui-cte: panic in custom-function callback",
+        || unsafe {
+            CallbackSlot::invoke(
+                userdata.cast::<CallbackSlot<CustomFunctionCallback>>(),
+                |callback| callback(KeyChord::from_raw(keychord)),
+            );
         },
     );
 }

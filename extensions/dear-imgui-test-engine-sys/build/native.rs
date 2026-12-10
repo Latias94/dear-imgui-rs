@@ -169,11 +169,15 @@ pub fn build(context: &ExtensionBuildContext<'_>) -> Result<(), String> {
             build_support::patch_test_engine_docking_cpp_for_visible_tab(source, &internal_header)
         },
     )?);
+    build.file(patch_cpp_file(
+        &file("utils")?,
+        out.join("imgui_te_utils_forward_decl.cpp"),
+        patch_utils_for_imgui_window_forward_decl,
+    )?);
     for id in [
         "exporters",
         "perftool",
         "ui",
-        "utils",
         "shim",
         "default-tests",
         "hooks-register",
@@ -203,6 +207,13 @@ fn patch_coroutine_for_exception_safe_allocation(source: &str) -> Result<String,
             "missing coroutine header include",
         ),
         (
+            // Upstream imgui_te_utils.h declares GetWindowResizeHandleID(ImGuiWindow*, int)
+            // for IMGUI_VERSION_NUM < 19311 without forward-declaring ImGuiWindow.
+            "#include \"imgui_te_utils.h\"",
+            "struct ImGuiWindow;\n#include \"imgui_te_utils.h\"",
+            "missing utils header include",
+        ),
+        (
             "#include <thread>",
             "#include <memory>\n#include <thread>",
             "missing std::thread include",
@@ -229,6 +240,18 @@ fn patch_coroutine_for_exception_safe_allocation(source: &str) -> Result<String,
         patched = patched.replacen(before, after, 1);
     }
     Ok(patched)
+}
+
+fn patch_utils_for_imgui_window_forward_decl(source: &str) -> Result<String, &'static str> {
+    // Upstream imgui_te_utils.h declares GetWindowResizeHandleID(ImGuiWindow*, int)
+    // for IMGUI_VERSION_NUM < 19311 without forward-declaring ImGuiWindow, and
+    // imgui_te_utils.cpp includes imgui_te_utils.h before imgui_internal.h.
+    let before = "#include \"imgui_te_utils.h\"";
+    let after = "struct ImGuiWindow;\n#include \"imgui_te_utils.h\"";
+    if source.matches(before).count() != 1 {
+        return Err("missing imgui_te_utils.h include in imgui_te_utils.cpp");
+    }
+    Ok(source.replacen(before, after, 1))
 }
 
 fn patch_test_registration_for_exception_safe_append(source: &str) -> Result<String, &'static str> {

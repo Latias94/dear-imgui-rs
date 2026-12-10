@@ -1010,6 +1010,35 @@ impl Style {
         self.inner_mut().MouseCursorScale = v;
     }
 
+    /// Returns the width/height factor used when drawing arrow symbols (`0.0..=1.0`).
+    #[doc(alias = "SymbolArrowSizeFactor")]
+    pub fn symbol_arrow_size_factor(&self) -> [f32; 2] {
+        let factor = self.inner().SymbolArrowSizeFactor;
+        [factor.x, factor.y]
+    }
+    /// Sets the width/height factor used when drawing arrow symbols (`0.0..=1.0`).
+    #[doc(alias = "SymbolArrowSizeFactor")]
+    pub fn set_symbol_arrow_size_factor(&mut self, v: [f32; 2]) {
+        assert_unit_vec2("Style::set_symbol_arrow_size_factor()", "v", v);
+        self.inner_mut().SymbolArrowSizeFactor = sys::ImVec2 { x: v[0], y: v[1] };
+    }
+
+    /// Returns the thickness factor used when drawing arrow symbols (`0.0..=0.5`; `0.0` fills, `> 0.0` strokes).
+    #[doc(alias = "SymbolArrowThicknessFactor")]
+    pub fn symbol_arrow_thickness_factor(&self) -> f32 {
+        self.inner().SymbolArrowThicknessFactor
+    }
+    /// Sets the thickness factor used when drawing arrow symbols (`0.0..=0.5`; `0.0` fills, `> 0.0` strokes).
+    #[doc(alias = "SymbolArrowThicknessFactor")]
+    pub fn set_symbol_arrow_thickness_factor(&mut self, v: f32) {
+        assert_finite_f32("Style::set_symbol_arrow_thickness_factor()", "v", v);
+        assert!(
+            (0.0..=0.5).contains(&v),
+            "Style::set_symbol_arrow_thickness_factor() v must be between 0.0 and 0.5"
+        );
+        self.inner_mut().SymbolArrowThicknessFactor = v;
+    }
+
     pub fn anti_aliased_lines(&self) -> bool {
         self.inner().AntiAliasedLines
     }
@@ -1116,5 +1145,31 @@ mod tests {
                 .is_err()
             );
         }
+    }
+
+    #[test]
+    fn symbol_arrow_style_factors_round_trip_and_validate_ranges() {
+        let mut ctx = crate::Context::create();
+        let style = ctx.style_mut();
+        assert_eq!(style.symbol_arrow_size_factor(), [0.72, 0.40]);
+        assert_eq!(style.symbol_arrow_thickness_factor(), 0.30);
+
+        style.set_symbol_arrow_size_factor([0.8, 0.5]);
+        style.set_symbol_arrow_thickness_factor(0.0);
+        assert_eq!(style.symbol_arrow_size_factor(), [0.8, 0.5]);
+        assert_eq!(style.symbol_arrow_thickness_factor(), 0.0);
+
+        assert!(
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                style.set_symbol_arrow_size_factor([1.1, 0.5]);
+            }))
+            .is_err()
+        );
+        assert!(
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                style.set_symbol_arrow_thickness_factor(0.6);
+            }))
+            .is_err()
+        );
     }
 }

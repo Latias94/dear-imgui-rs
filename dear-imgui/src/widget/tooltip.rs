@@ -136,6 +136,12 @@ impl Ui {
         self.run_with_bound_context(|| unsafe { sys::igIsItemFocused() })
     }
 
+    /// Returns true if the last item is disabled (e.g. inside a `begin_disabled` block).
+    #[doc(alias = "IsItemDisabled")]
+    pub fn is_item_disabled(&self) -> bool {
+        self.run_with_bound_context(|| unsafe { sys::igIsItemDisabled() })
+    }
+
     /// Returns true if the last item was just clicked.
     #[doc(alias = "IsItemClicked")]
     pub fn is_item_clicked(&self) -> bool {

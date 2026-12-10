@@ -48,6 +48,7 @@ static_assert(offsetof(TextEditor::Glyph, color) == offsetof(CteGlyph, color));
 static_assert(offsetof(TextEditor::Glyph, breakOption) == offsetof(CteGlyph, break_option));
 static_assert(offsetof(TextEditor::Glyph, columns) == offsetof(CteGlyph, columns));
 static_assert(offsetof(TextEditor::Glyph, squiggle) == offsetof(CteGlyph, squiggle));
+static_assert(static_cast<int>(TextEditor::Color::qualifiedSeparator) == 8);
 static_assert(static_cast<int>(TextEditor::Color::currentLineHighlight) == 22);
 static_assert(static_cast<int>(TextEditor::Color::currentLineHighlightBorder) == 23);
 static_assert(static_cast<int>(TextEditor::Color::customColor1) == 24);
@@ -81,7 +82,8 @@ public:
         ClearLineNumberContextMenuCallback();
         ClearTextContextMenuCallback();
         ClearTextHoverCallback();
-        SetLanguageChangeCallback(nullptr);
+        SetLanguageChangedCallback(nullptr);
+        SetCustomFunctionCallback(nullptr);
         reset_autocomplete();
     }
 };
@@ -176,7 +178,7 @@ DearImGuiCteStatus dear_imgui_cte_set_transaction_callback(
         editor->SetTransactionCallback(nullptr);
     } else {
         editor->SetTransactionCallback(
-            [callback, userdata](const std::vector<TextEditor::Change>& changes) {
+            [callback, userdata](const TextEditor::Changes& changes) {
                 for (const auto& change : changes) {
                     const DearImGuiCteChangeView view{
                         change.insert,
@@ -356,9 +358,26 @@ DearImGuiCteStatus dear_imgui_cte_set_language_change_callback(
         return DearImGuiCteStatus_NullArgument;
     }
     if (callback == nullptr) {
-        editor->SetLanguageChangeCallback(nullptr);
+        editor->SetLanguageChangedCallback(nullptr);
     } else {
-        editor->SetLanguageChangeCallback([callback, userdata]() { callback(userdata); });
+        editor->SetLanguageChangedCallback([callback, userdata]() { callback(userdata); });
+    }
+    return DearImGuiCteStatus_Ok;
+} CTE_CATCH_STATUS
+
+DearImGuiCteStatus dear_imgui_cte_set_custom_function_callback(
+    TextEditor* editor,
+    DearImGuiCteCustomFunctionCallback callback,
+    void* userdata) noexcept CTE_TRY {
+    if (editor == nullptr) {
+        return DearImGuiCteStatus_NullArgument;
+    }
+    if (callback == nullptr) {
+        editor->SetCustomFunctionCallback(nullptr);
+    } else {
+        editor->SetCustomFunctionCallback([callback, userdata](ImGuiKeyChord keychord) {
+            callback(userdata, keychord);
+        });
     }
     return DearImGuiCteStatus_Ok;
 } CTE_CATCH_STATUS
@@ -446,7 +465,8 @@ DearImGuiCteStatus dear_imgui_cte_clear_callbacks(TextEditor* editor) noexcept C
     editor->ClearLineNumberContextMenuCallback();
     editor->ClearTextContextMenuCallback();
     editor->ClearTextHoverCallback();
-    editor->SetLanguageChangeCallback(nullptr);
+    editor->SetLanguageChangedCallback(nullptr);
+    editor->SetCustomFunctionCallback(nullptr);
     editor->SetAutoCompleteConfig(nullptr);
     return DearImGuiCteStatus_Ok;
 } CTE_CATCH_STATUS
@@ -476,16 +496,6 @@ DearImGuiCteStatus dear_imgui_cte_autocomplete_config_set_triggers(
     return DearImGuiCteStatus_Ok;
 } CTE_CATCH_STATUS
 
-DearImGuiCteStatus dear_imgui_cte_autocomplete_config_set_shortcut(
-    DearImGuiCteAutocompleteConfig* config,
-    ImGuiKeyChord shortcut) noexcept CTE_TRY {
-    if (config == nullptr) {
-        return DearImGuiCteStatus_NullArgument;
-    }
-    config->value.triggerShortcut = shortcut;
-    return DearImGuiCteStatus_Ok;
-} CTE_CATCH_STATUS
-
 DearImGuiCteStatus dear_imgui_cte_autocomplete_config_set_auto_insert_single(
     DearImGuiCteAutocompleteConfig* config,
     bool enabled) noexcept CTE_TRY {
@@ -498,13 +508,13 @@ DearImGuiCteStatus dear_imgui_cte_autocomplete_config_set_auto_insert_single(
 
 DearImGuiCteStatus dear_imgui_cte_autocomplete_config_set_characters(
     DearImGuiCteAutocompleteConfig* config,
-    const char* trigger_characters,
-    const char* word_characters) noexcept CTE_TRY {
-    if (config == nullptr || trigger_characters == nullptr || word_characters == nullptr) {
+    const char* trigger_codepoints,
+    const char* extra_word_codepoints) noexcept CTE_TRY {
+    if (config == nullptr || trigger_codepoints == nullptr || extra_word_codepoints == nullptr) {
         return DearImGuiCteStatus_NullArgument;
     }
-    AutoCompleteConfig_SetTriggerCharacters(&config->value, trigger_characters);
-    AutoCompleteConfig_SetWordCharacters(&config->value, word_characters);
+    AutoCompleteConfig_SetTriggerCodePoints(&config->value, trigger_codepoints);
+    AutoCompleteConfig_SetExtraWordCodePoints(&config->value, extra_word_codepoints);
     return DearImGuiCteStatus_Ok;
 } CTE_CATCH_STATUS
 
@@ -681,6 +691,80 @@ DearImGuiCteStatus dear_imgui_cte_autocomplete_state_set_promise(
         return DearImGuiCteStatus_NullArgument;
     }
     state->suggestionsPromise = promised;
+    return DearImGuiCteStatus_Ok;
+} CTE_CATCH_STATUS
+
+KeyMappings* dear_imgui_cte_key_mappings_create_default(void) noexcept CTE_TRY {
+    auto* mappings = new (std::nothrow) TextEditor::KeyMappings{};
+    if (mappings == nullptr) {
+        return nullptr;
+    }
+    mappings->setDefaults();
+    return mappings;
+} CTE_CATCH(return nullptr;)
+
+KeyMappings* dear_imgui_cte_key_mappings_clone_from_editor(
+    const TextEditor* editor) noexcept CTE_TRY {
+    if (editor == nullptr) {
+        return nullptr;
+    }
+    return new (std::nothrow) TextEditor::KeyMappings(editor->GetKeyMappings());
+} CTE_CATCH(return nullptr;)
+
+void dear_imgui_cte_key_mappings_destroy(KeyMappings* mappings) noexcept CTE_TRY {
+    delete mappings;
+} CTE_CATCH()
+
+DearImGuiCteStatus dear_imgui_cte_key_mappings_reset_defaults(
+    KeyMappings* mappings) noexcept CTE_TRY {
+    if (mappings == nullptr) {
+        return DearImGuiCteStatus_NullArgument;
+    }
+    *mappings = TextEditor::KeyMappings{};
+    mappings->setDefaults();
+    return DearImGuiCteStatus_Ok;
+} CTE_CATCH_STATUS
+
+DearImGuiCteStatus dear_imgui_cte_key_mappings_insert(
+    KeyMappings* mappings,
+    ImGuiKeyChord keychord,
+    bool repeat,
+    Function function) noexcept CTE_TRY {
+    if (mappings == nullptr) {
+        return DearImGuiCteStatus_NullArgument;
+    }
+    mappings->insertMapping(keychord, repeat, function);
+    return DearImGuiCteStatus_Ok;
+} CTE_CATCH_STATUS
+
+DearImGuiCteStatus dear_imgui_cte_key_mappings_delete(
+    KeyMappings* mappings,
+    ImGuiKeyChord keychord) noexcept CTE_TRY {
+    if (mappings == nullptr) {
+        return DearImGuiCteStatus_NullArgument;
+    }
+    mappings->deleteMapping(keychord);
+    return DearImGuiCteStatus_Ok;
+} CTE_CATCH_STATUS
+
+size_t dear_imgui_cte_key_mappings_count(const KeyMappings* mappings) noexcept CTE_TRY {
+    if (mappings == nullptr) {
+        return 0;
+    }
+    return mappings->size();
+} CTE_CATCH(return 0;)
+
+DearImGuiCteStatus dear_imgui_cte_key_mappings_get(
+    const KeyMappings* mappings,
+    size_t index,
+    KeyMapping* out_mapping) noexcept CTE_TRY {
+    if (mappings == nullptr || out_mapping == nullptr) {
+        return DearImGuiCteStatus_NullArgument;
+    }
+    if (index >= mappings->size()) {
+        return DearImGuiCteStatus_InvalidValue;
+    }
+    *out_mapping = (*mappings)[index];
     return DearImGuiCteStatus_Ok;
 } CTE_CATCH_STATUS
 

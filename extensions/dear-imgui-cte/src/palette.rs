@@ -14,7 +14,7 @@ pub enum PaletteColor {
     Punctuation,
     Preprocessor,
     Identifier,
-    KnownIdentifier,
+    QualifiedSeparator,
     Comment,
     Background,
     Cursor,
@@ -52,7 +52,7 @@ impl PaletteColor {
         Self::Punctuation,
         Self::Preprocessor,
         Self::Identifier,
-        Self::KnownIdentifier,
+        Self::QualifiedSeparator,
         Self::Comment,
         Self::Background,
         Self::Cursor,
@@ -81,6 +81,12 @@ impl PaletteColor {
 
     pub(crate) const fn into_raw(self) -> sys::Color {
         self as sys::Color
+    }
+
+    pub(crate) fn from_raw(raw: sys::Color) -> Option<Self> {
+        usize::try_from(raw)
+            .ok()
+            .and_then(|index| Self::ALL.get(index).copied())
     }
 
     pub(crate) const fn into_position(self) -> std::ffi::c_int {

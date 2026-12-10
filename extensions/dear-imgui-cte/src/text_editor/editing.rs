@@ -54,6 +54,20 @@ impl TextEditor {
         })
     }
 
+    /// Begins aggregating subsequent edits into a single undoable transaction.
+    pub fn start_transaction_aggregation(&mut self) {
+        self.with_context("TextEditor::start_transaction_aggregation", |raw| unsafe {
+            sys::TextEditor_StartTransactionAggregation(raw)
+        });
+    }
+
+    /// Finishes aggregating edits started by [`Self::start_transaction_aggregation`].
+    pub fn end_transaction_aggregation(&mut self) {
+        self.with_context("TextEditor::end_transaction_aggregation", |raw| unsafe {
+            sys::TextEditor_EndTransactionAggregation(raw)
+        });
+    }
+
     editor_command_invalidate!(select_all, sys::TextEditor_SelectAll);
 
     pub fn select_line(&mut self, line: usize) -> CteResult<()> {
@@ -398,42 +412,24 @@ impl TextEditor {
         })
     }
 
+    /// Finds the start of the word containing or immediately preceding `position`.
     pub fn word_start(&self, position: Position) -> CteResult<Position> {
-        self.word_start_with_whole_word(position, false)
-    }
-
-    /// Finds the word start, optionally disabling runs of whitespace or punctuation.
-    pub fn word_start_with_whole_word(
-        &self,
-        position: Position,
-        word_only: bool,
-    ) -> CteResult<Position> {
         self.try_with_context("TextEditor::word_start", |raw| unsafe {
             validate_position(raw, "TextEditor::word_start", position)?;
             Ok(Position::from_raw(sys::TextEditor_FindWordStart(
                 raw,
                 position.into_raw(),
-                word_only,
             )))
         })?
     }
 
+    /// Finds the end of the word at `position`.
     pub fn word_end(&self, position: Position) -> CteResult<Position> {
-        self.word_end_with_whole_word(position, false)
-    }
-
-    /// Finds the word end, optionally disabling runs of whitespace or punctuation.
-    pub fn word_end_with_whole_word(
-        &self,
-        position: Position,
-        word_only: bool,
-    ) -> CteResult<Position> {
         self.try_with_context("TextEditor::word_end", |raw| unsafe {
             validate_position(raw, "TextEditor::word_end", position)?;
             Ok(Position::from_raw(sys::TextEditor_FindWordEnd(
                 raw,
                 position.into_raw(),
-                word_only,
             )))
         })?
     }
@@ -517,6 +513,30 @@ impl TextEditor {
             "TextEditor::set_find_all_button_label",
             label,
             sys::TextEditor_SetFindAllButtonLabel,
+        )
+    }
+
+    pub fn set_find_caps_button_label(&mut self, label: &str) -> CteResult<()> {
+        self.set_find_label(
+            "TextEditor::set_find_caps_button_label",
+            label,
+            sys::TextEditor_SetFindCapsButtonLabel,
+        )
+    }
+
+    pub fn set_find_whole_word_button_label(&mut self, label: &str) -> CteResult<()> {
+        self.set_find_label(
+            "TextEditor::set_find_whole_word_button_label",
+            label,
+            sys::TextEditor_SetFindWholeWordButtonLabel,
+        )
+    }
+
+    pub fn set_find_close_button_label(&mut self, label: &str) -> CteResult<()> {
+        self.set_find_label(
+            "TextEditor::set_find_close_button_label",
+            label,
+            sys::TextEditor_SetFindCloseButtonLabel,
         )
     }
 

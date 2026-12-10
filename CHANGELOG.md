@@ -18,16 +18,20 @@ Upgrade the workspace crates together and rebuild custom core archives. See the 
 - For custom native archives, run `cargo run -p xtask -- package <sys-crate>`. Prebuilt downloads use HTTPS archives with SHA-256 checksums. The default cache lives under Cargo's `OUT_DIR`.
 - Enable `native-rfd` to use desktop file dialogs. Applications with thumbnails start a reusable `ThumbnailDecoder` worker pool and keep texture uploads on the render thread.
 - CTE margin callers use `set_left_margin` and `left_margin`. The margin also applies when line numbers are hidden.
+- CTE follows ImGuiColorTextEdit 1.93.1+: configure find/replace and autocomplete shortcuts through `KeyMappings` and `EditorFunction` instead of the removed `set_find_replace_enabled`, `is_find_replace_enabled`, and `AutocompleteConfig::shortcut`. Use `AutocompleteConfig::trigger_codepoints` and `extra_word_codepoints`, replace `PaletteColor::KnownIdentifier` with `PaletteColor::QualifiedSeparator`, and use `TextEditor::word_start` / `word_end` directly (upstream removed the `wordOnly` flag).
 
 ### Added
 
 - `dear-imgui-backend-support` shares clip-rectangle, texture update, color, and callback handling. Custom renderers can signal a completed resource release with a `RendererResetSignal` so the Context can reset texture bindings after the old consumer drains.
 - Checked font loading accepts supported TrueType, OpenType, and collection faces on native FreeType configurations. The built-in stb route validates its supported standalone TrueType subset before passing its bytes to the native loader.
+- Core Dear ImGui 1.93.1 wrappers: `Style::symbol_arrow_size_factor`, `Style::symbol_arrow_thickness_factor`, `Ui::tree_node_get_open_with_flags`, `Ui::is_item_disabled`, `KeyChord::from_raw`, and `dear_imgui_backend_metal_set_display_sync_enabled` on the Metal backend shim.
+- CTE 1.93.1+ wrappers: `KeyMappings`, `KeyMapping`, `EditorFunction`, `TextEditor::set_custom_function_callback`, built-in `Language::Gcode`, `Language::JavaScript`, and `Language::Shell`, `set_short_tabs` on `TextEditor` and `TextDiff`, `replace_all_text`, `insert_section_text`, transaction aggregation (`start_transaction_aggregation` / `end_transaction_aggregation`), `color_at`, position validation/normalization, and additional find-dialog button labels.
 
 ### Changed
 
 - WGPU and Ash managed textures upload dirty rectangles and preserve resources still referenced by earlier work. WGPU, Ash, and Glow with an owned native context release renderer resources on drop under their documented ownership contracts.
 - WGPU, Ash, and Glow decode interpolated vertex tint before modulating with the sampled color in their sRGB rendering modes. Bevy defaults to linear HDR compositing and offers an explicit `CompositingSpace::Srgb` option for a `Camera2d` overlay. Reported by [@lysenika](https://github.com/lysenika) in [issue #103](https://github.com/Latias94/dear-imgui-rs/issues/103).
+- Upstream native stack updated to official Dear ImGui **v1.93.1** (`144727fad` via `cimgui` `cf9faa028a`, including `imstb_truetype.h` 1.27 and DX12/Metal/Win32/SDL3/FreeType fixes), Dear ImGui Test Engine `9aec5439df`, and `cimCTE` `c0292b2159` (`ImGuiColorTextEdit` `17981ba721`). `StbTrueTypeFontData` validation matches `stb_truetype 1.27` format-4 `idDelta` mapping and composite-glyph offset scaling rules. See the [0.24 compatibility matrix](docs/COMPATIBILITY.md#024-development-workspace).
 
 ### Fixed
 

@@ -34,6 +34,7 @@ pub(super) struct CompositeTransform {
     pub(super) yy: f32,
     pub(super) dx: i16,
     pub(super) dy: i16,
+    pub(super) scaled_component_offset: bool,
 }
 
 impl Default for CompositeTransform {
@@ -45,6 +46,7 @@ impl Default for CompositeTransform {
             yy: 1.0,
             dx: 0,
             dy: 0,
+            scaled_component_offset: false,
         }
     }
 }
@@ -218,8 +220,9 @@ fn parse_simple_glyph(
     let mut start = 0;
     for (index, &endpoint) in endpoints.iter().enumerate() {
         let end = usize::from(u16::from_be_bytes(endpoint)) + 1;
-        // stb reads the next vertex when a contour starts off curve. It must belong to this
-        // contour, and a final singleton would leave the native allocation entirely.
+        // Reject degenerate single-point off-curve contours conservatively (stb_truetype 1.26 read
+        // past the contour; stb_truetype 1.27 guards it natively, but valid outlines never emit
+        // a lone off-curve point).
         if end == start + 1 && flags[start] & 1 == 0 {
             return Err(glyph.error(
                 10 + index * 2,
@@ -289,6 +292,8 @@ fn parse_composite_glyph(glyph: Glyph<'_>, limits: MaxpLimits) -> Result<GlyphKi
     const WE_HAVE_AN_X_AND_Y_SCALE: u16 = 0x0040;
     const WE_HAVE_A_TWO_BY_TWO: u16 = 0x0080;
     const WE_HAVE_INSTRUCTIONS: u16 = 0x0100;
+    const SCALED_COMPONENT_OFFSET: u16 = 0x0800;
+    const UNSCALED_COMPONENT_OFFSET: u16 = 0x1000;
     const TRANSFORM_FLAGS: u16 = WE_HAVE_A_SCALE | WE_HAVE_AN_X_AND_Y_SCALE | WE_HAVE_A_TWO_BY_TWO;
 
     let mut cursor = 10;
@@ -331,6 +336,8 @@ fn parse_composite_glyph(glyph: Glyph<'_>, limits: MaxpLimits) -> Result<GlyphKi
         let mut transform = CompositeTransform {
             dx,
             dy,
+            scaled_component_offset: (flags & SCALED_COMPONENT_OFFSET != 0)
+                && (flags & UNSCALED_COMPONENT_OFFSET == 0),
             ..CompositeTransform::default()
         };
         let mut read_scale = || -> Result<f32, FontError> {
@@ -409,19 +416,28 @@ impl CompositeTransform {
             return checked_translated_bounds(bounds, self.dx, self.dy);
         }
 
-        let x_scale = (self.xx * self.xx + self.yx * self.yx).sqrt();
-        let y_scale = (self.xy * self.xy + self.yy * self.yy).sqrt();
-        if !x_scale.is_finite() || !y_scale.is_finite() {
-            return None;
-        }
+        // stb_truetype 1.27 applies the TrueType transform v' = M * v + t without squaring the
+        // linear scale; (m, n) only rescale the offsets when SCALED_COMPONENT_OFFSET (bit 11) is
+        // set without UNSCALED_COMPONENT_OFFSET (bit 12).
+        let (tx, ty) = if self.scaled_component_offset {
+            let x_scale = (self.xx * self.xx + self.yx * self.yx).sqrt();
+            let y_scale = (self.xy * self.xy + self.yy * self.yy).sqrt();
+            if !x_scale.is_finite() || !y_scale.is_finite() {
+                return None;
+            }
+            (
+                f64::from(self.dx) * f64::from(x_scale),
+                f64::from(self.dy) * f64::from(y_scale),
+            )
+        } else {
+            (f64::from(self.dx), f64::from(self.dy))
+        };
 
         let mut x_values = [0.0; 4];
         let mut y_values = [0.0; 4];
         for (index, (x, y)) in bounds.corners().into_iter().enumerate() {
-            x_values[index] = f64::from(x_scale)
-                * (f64::from(self.xx) * x + f64::from(self.xy) * y + f64::from(self.dx));
-            y_values[index] = f64::from(y_scale)
-                * (f64::from(self.yx) * x + f64::from(self.yy) * y + f64::from(self.dy));
+            x_values[index] = f64::from(self.xx) * x + f64::from(self.xy) * y + tx;
+            y_values[index] = f64::from(self.yx) * x + f64::from(self.yy) * y + ty;
         }
 
         let (min_x, max_x) = conservative_i16_bounds(x_values)?;

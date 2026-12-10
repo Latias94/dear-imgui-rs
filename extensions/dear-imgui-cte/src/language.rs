@@ -15,8 +15,11 @@ pub enum Language {
     Cpp,
     CSharp,
     AngelScript,
+    Gcode,
+    JavaScript,
     Lua,
     Python,
+    Shell,
     Glsl,
     Hlsl,
     Json,
@@ -27,13 +30,16 @@ pub enum Language {
 }
 
 impl Language {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 16] = [
         Self::C,
         Self::Cpp,
         Self::CSharp,
         Self::AngelScript,
+        Self::Gcode,
+        Self::JavaScript,
         Self::Lua,
         Self::Python,
+        Self::Shell,
         Self::Glsl,
         Self::Hlsl,
         Self::Json,
@@ -43,6 +49,11 @@ impl Language {
         Self::Wgsl,
     ];
 
+    /// Returns the case-sensitive upstream registry key for this language (such as `"C++"` or `"G-code"`).
+    ///
+    /// Note that upstream `TextEditorGcode` registers under `"G-code"` while its internal
+    /// definition sets `language.name = "Gcode"`, so [`crate::TextEditor::language_name`]
+    /// reports `"Gcode"` for [`Language::Gcode`].
     pub const fn name(self) -> &'static str {
         match self.c_name().to_str() {
             Ok(name) => name,
@@ -56,8 +67,11 @@ impl Language {
             Self::Cpp => c"C++",
             Self::CSharp => c"C#",
             Self::AngelScript => c"AngelScript",
+            Self::Gcode => c"G-code",
+            Self::JavaScript => c"JavaScript",
             Self::Lua => c"Lua",
             Self::Python => c"Python",
+            Self::Shell => c"Shell",
             Self::Glsl => c"GLSL",
             Self::Hlsl => c"HLSL",
             Self::Json => c"JSON",

@@ -437,7 +437,10 @@ fn validate_cmap(table: Table<'_>, glyph_count: u16) -> Result<(), FontError> {
     })?;
 
     // ttf-parser may skip unrecognized or malformed subtables. stb keeps the last matching
-    // encoding record, so inspect the exact record it will use and bound every stored offset.
+    // Unicode encoding record, and only falls back to MS Symbol (platform 3, encoding 0) when no
+    // Unicode record was matched. Requiring a Unicode format 4 or 12 subtable (whose offset is
+    // nonzero because offset 0 is the version-0 cmap header) guarantees stb selects this exact
+    // record and never takes the symbol fallback.
     let mut selected = None;
     for (index, &[p0, p1, e0, e1, o0, o1, o2, o3]) in records.as_chunks::<8>().0.iter().enumerate()
     {
@@ -558,10 +561,13 @@ fn validate_format_4(data: &[u8], base: usize, glyph_count: u16) -> Result<(), F
                         "format 4 idRangeOffset points outside glyphIdArray",
                     )
                 })?;
-            // Unlike the OpenType mapping in ttf-parser, stb returns these values directly.
-            glyphs
-                .iter()
-                .any(|word| u16::from_be_bytes(*word) >= glyph_count)
+            let delta = word(id_deltas + segment);
+            // stb_truetype 1.27 applies idDelta modulo 65536 to nonzero glyphIdArray entries,
+            // matching the OpenType format 4 specification.
+            glyphs.iter().any(|word| {
+                let glyph = u16::from_be_bytes(*word);
+                glyph != 0 && glyph.wrapping_add(delta) >= glyph_count
+            })
         };
         if invalid_glyph {
             return Err(error(

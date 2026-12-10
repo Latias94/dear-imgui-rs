@@ -3,7 +3,7 @@ name = "dear-imgui-sys"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Low-level FFI bindings to Dear ImGui v1.93.1 WIP (docking branch) via cimgui (C API)"
+description = "Low-level FFI bindings to Dear ImGui v1.93.1 (docking branch) via cimgui (C API)"
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
@@ -31,8 +31,8 @@ exclude = [
 ]
 
 [package.metadata.dear-imgui-sources]
-cimgui-revision = "5d7cc7e12de9a868bbecc00ce2ed74e58d266f1c"
-imgui-revision = "d88f238d1d363ef387382b2e29ad12cf96f826ac"
+cimgui-revision = "cf9faa028a8965edc65a0e812da4531c5de03e42"
+imgui-revision = "144727fad6ded3055d388dadc4072c9c25ee1891"
 
 # docs.rs configuration for offline builds
 [package.metadata.docs.rs]

@@ -95,7 +95,16 @@ impl Ui {
     /// Returns whether the tree node identified by `storage_id` is open in storage.
     #[doc(alias = "TreeNodeGetOpen")]
     pub fn tree_node_get_open(&self, storage_id: Id) -> bool {
-        self.run_with_bound_context(|| unsafe { sys::igTreeNodeGetOpen(storage_id.raw()) })
+        self.tree_node_get_open_with_flags(storage_id, TreeNodeFlags::NONE)
+    }
+
+    /// Returns whether the tree node identified by `storage_id` is open in storage, applying
+    /// `flags` such as [`TreeNodeFlags::DEFAULT_OPEN`] or [`TreeNodeFlags::LEAF`].
+    #[doc(alias = "TreeNodeGetOpen")]
+    pub fn tree_node_get_open_with_flags(&self, storage_id: Id, flags: TreeNodeFlags) -> bool {
+        self.run_with_bound_context(|| unsafe {
+            sys::igTreeNodeGetOpen(storage_id.raw(), flags.bits())
+        })
     }
 }
 
@@ -519,6 +528,21 @@ mod tests {
             assert_eq!(first_int_id, second_int_id);
             assert_eq!(unsafe { (*window).DC.TreeDepth }, initial_depth);
             assert_eq!(unsafe { (*window).IDStack.Size }, initial_id_stack_size);
+
+            let fresh_storage_id = ui.get_id("unvisited_tree_node_1931");
+            assert!(!ui.tree_node_get_open(fresh_storage_id));
+            assert!(ui.tree_node_get_open_with_flags(
+                fresh_storage_id,
+                crate::TreeNodeFlags::DEFAULT_OPEN
+            ));
+            assert!(ui.tree_node_get_open_with_flags(fresh_storage_id, crate::TreeNodeFlags::LEAF));
+
+            ui.button("enabled_item");
+            assert!(!ui.is_item_disabled());
+            let _disabled = ui.begin_disabled();
+            ui.button("disabled_item");
+            assert!(ui.is_item_disabled());
+            drop(_disabled);
         });
     }
 }

@@ -13,14 +13,21 @@ See the [0.24 migration guide](MIGRATING_0_24.md) for source changes.
 
 ### Dear ImGui 1.93.1 upstream alignment
 
-Dear ImGui tagged `v1.93.1-docking` at `144727fad6ded3055d388dadc4072c9c25ee1891`.
-As of 2026-11-28, `cimgui/docking_inter` at `2a6a93fccd10f275ee9206167dc9698f6f00fac1`
-still embeds Dear ImGui 1.93.0 (`19300`) at `6d32174508fb8c518e7a832cc1d571fadd5cba76`.
-The 0.24 development workspace uses cimgui `5d7cc7e12de9a868bbecc00ce2ed74e58d266f1c`
-with Dear ImGui 1.93.1 WIP (`19301`) at `d88f238d1d363ef387382b2e29ad12cf96f826ac`.
-The Test Engine is pinned at `10a5c08e78619274e3c943d69a5765ac2132b7a4`.
-`UPG-01` tracks integration of the formal docking release after cimgui regenerates its wrapper for
-that release. [Dear ImGui tag](https://github.com/ocornut/imgui/tree/v1.93.1-docking) · [cimgui revision](https://github.com/cimgui/cimgui/commit/2a6a93fccd10f275ee9206167dc9698f6f00fac1)
+The 0.24 development workspace aligns with the official Dear ImGui **v1.93.1** docking release (`IMGUI_VERSION_NUM == 19310`) and the latest maintained upstream Test Engine and Color Text Edit wrapper pins:
+
+| Component | Wrapper / Submodule | Nested native source |
+| --- | --- | --- |
+| Dear ImGui core | `cimgui` (`docking_inter`) `cf9faa028a8965edc65a0e812da4531c5de03e42` | Dear ImGui `v1.93.1-docking` (`144727fad6ded3055d388dadc4072c9c25ee1891`) |
+| Test Engine | `imgui_test_engine` (`main`) `9aec5439dffb037c26b1ecc69727af6a51c65cbf` | — |
+| Color Text Edit | `cimCTE` (`main_goossens`) `c0292b2159b1c7967de0128c32d88fe0c34b7710` | `ImGuiColorTextEdit` `17981ba721317e27b84f5c0e1db7b9c53a1cdb55` |
+| ImPlot | `cimplot` `c809ff29c8` | `72de27832d` (1.2 WIP) |
+| ImPlot3D | `cimplot3d` `c7b527f318` | `c54525f8d4` (0.6 WIP) |
+| ImNodes | `cimnodes` `712f574082` | `2d0c280b07` |
+| Node Editor | `cimnodes_editor` `917728f588` | `1e0e494f1a` |
+| ImGuizmo | `cimguizmo` `566ff53a4a` | `105e4fde45` |
+| ImGuIZMO.quat | `cimguizmo_quat` `91499ef659` | `df0927ea22` |
+
+`UPG-01` is complete. Rebuild custom native archives and the `imgui-sys-v1` browser provider when upgrading across this pin change (`ImGuiStyle` adds `SymbolArrowSizeFactor` and `SymbolArrowThicknessFactor`; `cimCTE` enables `ENABLE_AUTOCOMPLETE_WRAPPERS` and adds `KeyMappings`). See [Dear ImGui tag](https://github.com/ocornut/imgui/tree/v1.93.1-docking) and [cimgui revision](https://github.com/cimgui/cimgui/commit/cf9faa028a8965edc65a0e812da4531c5de03e42).
 
 ## 0.23 Release Train
 

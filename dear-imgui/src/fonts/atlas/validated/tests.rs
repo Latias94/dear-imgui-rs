@@ -259,8 +259,8 @@ fn rejects_malformed_format_4_search_fields() {
 }
 
 #[test]
-fn rejects_a_format_4_array_glyph_even_if_applying_the_delta_would_fit() {
-    // Format 4 maps U+0041 via glyphIdArray and ends with the U+FFFF sentinel.
+fn accepts_a_format_4_array_glyph_whose_delta_lands_in_range() {
+    // Format 4 maps U+0041 via glyphIdArray (raw 5 + delta -4 = glyph 1) and ends with U+FFFF.
     let mut cmap = vec![0, 0, 0, 1, 0, 3, 0, 1, 0, 0, 0, 12];
     cmap.extend(
         [
@@ -281,10 +281,39 @@ fn rejects_a_format_4_array_glyph_even_if_applying_the_delta_would_fit() {
         offset: 0,
         bytes: &cmap,
     };
+    super::validate_cmap(table, 2).unwrap();
+}
+
+#[test]
+fn rejects_a_format_4_array_glyph_whose_delta_exceeds_num_glyphs() {
+    // Format 4 maps U+0041 via glyphIdArray (raw 1 + delta 5 = glyph 6 >= numGlyphs 2).
+    let mut cmap = vec![0, 0, 0, 1, 0, 3, 0, 1, 0, 0, 0, 12];
+    cmap.extend(
+        [
+            4_u16, 34, 0, 4, 4, 1, 0, 0x0041, 0xffff, 0, 0x0041, 0xffff, 5, 1, 4, 0, 1,
+        ]
+        .into_iter()
+        .flat_map(u16::to_be_bytes),
+    );
+    let table = super::Table {
+        tag: super::CMAP,
+        offset: 0,
+        bytes: &cmap,
+    };
     assert!(matches!(
         super::validate_cmap(table, 2),
         Err(FontError::InvalidCmap { .. })
     ));
+
+    // A zero glyphIdArray entry means missing glyph and does not add idDelta in stb_truetype 1.27.
+    let len = cmap.len();
+    cmap[len - 2..len].copy_from_slice(&0_u16.to_be_bytes());
+    let table = super::Table {
+        tag: super::CMAP,
+        offset: 0,
+        bytes: &cmap,
+    };
+    super::validate_cmap(table, 2).unwrap();
 }
 
 #[test]
@@ -471,6 +500,7 @@ fn includes_zeroed_control_coordinates_in_the_composite_bounds() {
                 transform: CompositeTransform {
                     xx: 1.5,
                     dx: 25_000,
+                    scaled_component_offset: true,
                     ..CompositeTransform::default()
                 },
                 source_offset: 10,
@@ -480,6 +510,63 @@ fn includes_zeroed_control_coordinates_in_the_composite_bounds() {
 
     let error = expand_glyph(1, &glyphs, &mut [0; 2], &mut [None; 2], 0).unwrap_err();
     assert!(matches!(error, FontError::InvalidGlyph { glyph_id: 1, .. }));
+}
+
+#[test]
+fn rejects_downscaled_composite_with_large_unscaled_offset() {
+    // Under stb_truetype 1.27, unscaled offsets are not multiplied by the 0.5 scale factor,
+    // so 0.5 * 10_000 + 30_000 = 35_000 overflows signed 16-bit native vertex storage.
+    let glyphs = vec![
+        simple_glyph_with_bounds(CoordinateBounds {
+            min_x: 10_000,
+            max_x: 10_000,
+            min_y: 0,
+            max_y: 0,
+        }),
+        GlyphKind::Composite {
+            components: vec![CompositeComponent {
+                glyph_id: 0,
+                transform: CompositeTransform {
+                    xx: 0.5,
+                    yy: 0.5,
+                    dx: 30_000,
+                    scaled_component_offset: false,
+                    ..CompositeTransform::default()
+                },
+                source_offset: 10,
+            }],
+        },
+    ];
+
+    let error = expand_glyph(1, &glyphs, &mut [0; 2], &mut [None; 2], 0).unwrap_err();
+    assert!(matches!(error, FontError::InvalidGlyph { glyph_id: 1, .. }));
+}
+
+#[test]
+fn accepts_scaled_composite_without_legacy_double_scaling() {
+    // Under stb_truetype 1.27, a 2.0x scale on 10_000 produces 20_000 (not 40_000), fitting i16.
+    let glyphs = vec![
+        simple_glyph_with_bounds(CoordinateBounds {
+            min_x: 10_000,
+            max_x: 10_000,
+            min_y: 10_000,
+            max_y: 10_000,
+        }),
+        GlyphKind::Composite {
+            components: vec![CompositeComponent {
+                glyph_id: 0,
+                transform: CompositeTransform {
+                    xx: 2.0,
+                    yy: 2.0,
+                    scaled_component_offset: false,
+                    ..CompositeTransform::default()
+                },
+                source_offset: 10,
+            }],
+        },
+    ];
+
+    expand_glyph(1, &glyphs, &mut [0; 2], &mut [None; 2], 0).unwrap();
 }
 
 #[test]

@@ -40,7 +40,7 @@ exclude = [
 ]
 
 [package.metadata.dear-imgui-binding]
-source-revision = "10a5c08e78619274e3c943d69a5765ac2132b7a4"
+source-revision = "9aec5439dffb037c26b1ecc69727af6a51c65cbf"
 
 [package.metadata.docs.rs]
 no-default-features = true

@@ -395,8 +395,13 @@ impl KeyChord {
         Self(self.0 | mods.raw())
     }
 
+    /// Construct a chord from a raw `ImGuiKeyChord` value returned by Dear ImGui or an extension.
+    pub const fn from_raw(raw: sys::ImGuiKeyChord) -> Self {
+        Self(raw)
+    }
+
     /// Returns the raw `ImGuiKeyChord` value.
-    pub fn raw(self) -> sys::ImGuiKeyChord {
+    pub const fn raw(self) -> sys::ImGuiKeyChord {
         self.0
     }
 }

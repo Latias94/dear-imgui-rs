@@ -151,6 +151,11 @@ Use `atlas.try_add_font(&[FontSource::ttf_bytes(bytes).font_index(index)])` for 
 | `GuizmoContext::new().begin_frame(ui)` | Import `dear_imguizmo::GuizmoExt` and call `ui.guizmo()`. |
 | `GizmoUi::draw_axes` and `draw_cubes` accept a slice of any `Mat4Like` | Pass a contiguous `&[[f32; 16]]` of column-major transforms. This allows the renderer to borrow the matrices without allocating or repacking them. |
 | CTE `TextEditor::set_line_number_left_margin` and `line_number_left_margin` | Use `set_left_margin` and `left_margin`. The margin also applies when line numbers are hidden. |
+| CTE `TextEditor::set_find_replace_enabled` and `is_find_replace_enabled` | Configure or remove `EditorFunction::OpenFindReplace`, `FindNext`, and `FindAll` bindings via `TextEditor::key_mappings` and `set_key_mappings`. |
+| CTE `AutocompleteConfig::shortcut`, `trigger_characters`, and `word_characters` | Configure the manual trigger shortcut via `KeyMappings` (`EditorFunction::TriggerAutoComplete`), and use `trigger_codepoints` and `extra_word_codepoints`. |
+| CTE `TextEditor::word_start_with_whole_word` and `word_end_with_whole_word` | Use `word_start` and `word_end` directly; upstream 1.93.1+ always scans word codepoints only. |
+| CTE `PaletteColor::KnownIdentifier` | Use `PaletteColor::QualifiedSeparator` (same slot index `8`). `Language::ALL` now includes `Gcode`, `JavaScript`, and `Shell`. |
+| Raw `dear_imgui_sys::igTreeNodeGetOpen(id)` | Pass the new `flags` argument (`igTreeNodeGetOpen(id, flags)`). Safe `Ui::tree_node_get_open` keeps its signature and `Ui::tree_node_get_open_with_flags` exposes `TreeNodeFlags`. |
 
 ## File browser
 

@@ -40,8 +40,8 @@ state that the sys API is the intended unsafe route.
 ## ImGuiColorTextEdit API family ledger
 
 This is a family-level semantic ledger over the checked-in native and WASM cimCTE binding
-snapshots at wrapper revision `dbf2abe4841b9dd8a3f1f1864038ac9d60155c5e` and nested
-ImGuiColorTextEdit revision `7515d1c765f8f9d47cd704fd3fbd20eb03fcc304`. It is not a second
+snapshots at wrapper revision `c0292b2159b1c7967de0128c32d88fe0c34b7710` and nested
+ImGuiColorTextEdit revision `17981ba721317e27b84f5c0e1db7b9c53a1cdb55`. It is not a second
 declaration inventory, does not infer safety from symbol names, and does not parse Rust source.
 
 The canonical binding specification owns the generated family allowlist. Its static required-symbol
@@ -53,11 +53,12 @@ human ownership review; a symbol-presence check is not proof of safe coverage.
 | --- | --- |
 | `TextEditor_*` document, configuration, render, navigation, search, and diagnostics | Safe ergonomic subset on context-bound `TextEditor` and `TextEditorRenderer`; strings are owned copies and indices are validated. Process-current Context mutation and raw line-break configuration remain sys-only. |
 | `DocPos_*`, `DocSelection_*`, `VisPos_*` | Copied Rust `Position`, `Selection`, and `VisualPosition` values; native heap constructors are unnecessary in safe code. |
-| Registry-backed languages and `Palette_*` | Closed 13-language `Language` values with name and extension lookup plus copied, bounds-checked 33-slot `Palette`; raw language pointers remain borrowed static values. |
-| `dear_imgui_cte_*` callback, transaction, iteration, and filter bridge | Editor-owned typed closures with length-aware UTF-8, callback-scoped views, complete-batch validation, explicit clear/replace ordering, reentry policy, and abort-on-panic no-unwind behavior. |
-| `TrieAutoComplete_*`, `AutoComplete*`, and `dear_imgui_cte_*autocomplete*` | Editor-owned Trie attachment or custom autocomplete with callback-scoped `AutocompleteRequest`, trigger and word characters, replacement ranges, labeled suggestions, and render-thread asynchronous updates; exclusive upstream callback slots are represented as conflicts. |
-| `TextDiff_*` | Context-bound `TextDiff` with copied configuration and a `Ui`-checked render builder. |
-| `Glyph_*`, `Iterator_*`, `CodePoint_*` | Sys-only. Their native pointer/iterator graph has no stable ownership benefit over the copied editor values exposed by the safe layer. |
+| Registry-backed languages and `Palette_*` | Closed 16-language `Language` values (including `Gcode`, `JavaScript`, and `Shell`) with name and extension lookup plus copied, bounds-checked 33-slot `Palette` (`QualifiedSeparator` replacing `KnownIdentifier`); raw language pointers remain borrowed static values. |
+| `dear_imgui_cte_*` callback, transaction, iteration, and filter bridge | Editor-owned typed closures (including custom key-mapping function callbacks and transaction aggregation) with length-aware UTF-8, callback-scoped views, complete-batch validation, explicit clear/replace ordering, reentry policy, and abort-on-panic no-unwind behavior. |
+| `KeyMapping_*`, `KeyMappings_*`, `Function` | Copied Rust `KeyMapping`, `KeyMappings`, and `EditorFunction` values backed by the native C++ bridge for reading, replacing, and resetting editor shortcut bindings. |
+| `TrieAutoComplete_*`, `AutoComplete*`, and `dear_imgui_cte_*autocomplete*` | Compiled with `ENABLE_AUTOCOMPLETE_WRAPPERS`; editor-owned Trie attachment or custom autocomplete with callback-scoped `AutocompleteRequest`, trigger and extra word code points, replacement ranges, labeled suggestions, and render-thread asynchronous updates; exclusive upstream callback slots are represented as conflicts. |
+| `TextDiff_*` | Context-bound `TextDiff` with copied configuration (including short tabs) and a `Ui`-checked render builder. |
+| `Change_*`, `Changes_*`, `Glyph_*`, `Iterator_*`, `CodePoint_*` | Sys-only. Native `Changes` mutation/position helpers (including upstream `Changes_applyChangesToPosition` generator quirks) and pointer/iterator graphs have no stable ownership benefit over the copied editor values exposed by the safe layer. |
 | `CustomLineNumber` and line-number callback configuration | Editor-owned typed callbacks receive copied `LineNumberEvent` geometry and the active `Ui`; the native draw-list pointer remains sys-only. |
 | `GetDejavu`, `Getnotosans`, `SetDejavu` | `dejavu_font_source` and `noto_sans_sc_font_source` return static compressed sources for the managed atlas. `SetDejavu` remains sys-only because it clears the full atlas and changes the global loader outside renderer texture management. |
 
@@ -71,6 +72,7 @@ ownership, pointer-lifetime, Context, and wrapper invariant before returning to 
 - Standard texture-sampler callbacks survive borrowed draw iteration and detached snapshots. Glow supports them; WGPU and Ash reject unsupported commands before drawing. Bevy abandons the affected Context snapshot before upload and reports a public preparation diagnostic.
 - `ImFont::AddRemapCodepoint` and `AddRemapCodepointToGlyphIndex` remain sys-only: source/glyph indices and already-baked glyph invalidation require a separate validated mapping lifecycle. Custom font-loader tables remain unsafe native interop and must use the new glyph-index callback ABI.
 - Internal pixel-density setters, window-flag mutation helpers, tessellation routines, and native allocation helpers remain sys-only. Backends obtain density through viewport framebuffer scale.
+- Dear ImGui 1.93.1 additions: `Style::{symbol_arrow_size_factor, set_symbol_arrow_size_factor, symbol_arrow_thickness_factor, set_symbol_arrow_thickness_factor}`, `Ui::tree_node_get_open_with_flags`, `Ui::is_item_disabled`, and `dear_imgui_backend_metal_set_display_sync_enabled` are exposed cleanly; `StbTrueTypeFontData` validation matches `imstb_truetype.h` 1.27 (format-4 `idDelta` wrapping on nonzero `glyphIdArray` entries and non-double-scaled composite offsets).
 - CTE document-to-screen conversion returns a copied coordinate only after a visible render in the same frame with unchanged layout. Node background draw lists return `Option` after node submission completes.
 - CTE's shared native/WASM source transform preserves bounded Unicode range lookups. Native and WASM compile the pinned upstream `TextDiff.cpp` directly, so its current scrollbar corner implementation is part of the source pin and native artifact identity includes the remaining Unicode correction.
 

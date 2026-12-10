@@ -205,6 +205,12 @@ bool_property!(
     sys::TextDiff_IsShowTabsEnabled
 );
 bool_property!(
+    set_short_tabs,
+    uses_short_tabs,
+    sys::TextDiff_SetShortTabsEnabled,
+    sys::TextDiff_IsShortTabsEnabled
+);
+bool_property!(
     set_show_scrollbar_minimap,
     shows_scrollbar_minimap,
     sys::TextDiff_SetShowScrollbarMiniMapEnabled,

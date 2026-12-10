@@ -167,12 +167,6 @@ impl TextEditor {
         sys::TextEditor_IsReadOnlyEnabled
     );
     bool_property!(
-        set_find_replace_enabled,
-        is_find_replace_enabled,
-        sys::TextEditor_SetFindReplaceEnabled,
-        sys::TextEditor_IsFindReplaceEnabled
-    );
-    bool_property!(
         set_carets_visible,
         are_carets_visible,
         sys::TextEditor_SetCaretsVisible,
@@ -201,6 +195,12 @@ impl TextEditor {
         shows_tabs,
         sys::TextEditor_SetShowTabsEnabled,
         sys::TextEditor_IsShowTabsEnabled
+    );
+    layout_bool_property!(
+        set_short_tabs,
+        uses_short_tabs,
+        sys::TextEditor_SetShortTabsEnabled,
+        sys::TextEditor_IsShortTabsEnabled
     );
     layout_bool_property!(
         set_show_line_numbers,

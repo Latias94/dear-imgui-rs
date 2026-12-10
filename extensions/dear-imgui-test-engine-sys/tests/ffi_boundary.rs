@@ -226,6 +226,7 @@ fn built_in_suites_register_once_and_expose_their_exact_manifest() {
         );
         const VIEWPORT_TESTS: &[&str] = &[
             "viewport_basic_1",
+            "viewport_merge_into_parent",
             "viewport_translate",
             "viewport_parent_id",
             "viewport_platform_focus",
@@ -236,6 +237,7 @@ fn built_in_suites_register_once_and_expose_their_exact_manifest() {
             "viewport_platform_close_2",
             "viewport_owner_change_1",
             "viewport_owner_change_2",
+            "viewport_owner_change_3",
         ];
         assert_eq!(registered, VIEWPORT_TESTS.len() as i32);
         assert_eq!(

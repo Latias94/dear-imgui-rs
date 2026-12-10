@@ -5,8 +5,8 @@ mod render;
 pub use render::TextEditorRenderer;
 
 use crate::{
-    CteError, CteResult, Language, Palette, Position, Selection, callbacks::CallbackRegistry,
-    context::CteContextBinding, error::c_string, sys,
+    CteError, CteResult, Language, Palette, PaletteColor, Position, Selection, VisualPosition,
+    callbacks::CallbackRegistry, context::CteContextBinding, error::c_string, sys,
 };
 use dear_imgui_rs::{Context, ContextId};
 use std::{
@@ -137,6 +137,16 @@ impl TextEditor {
         })?
     }
 
+    /// Replaces the entire document as an undoable transaction that notifies callbacks.
+    pub fn replace_all_text(&mut self, text: &str) -> CteResult<()> {
+        let text = c_string("TextEditor::replace_all_text", text)?;
+        self.try_with_context("TextEditor::replace_all_text", |raw| unsafe {
+            sys::TextEditor_ReplaceAllText(raw, text.as_ptr())
+        })?;
+        self.invalidate_layout();
+        Ok(())
+    }
+
     /// Replaces a document selection.
     pub fn replace_section(&mut self, selection: Selection, text: &str) -> CteResult<()> {
         let text = c_string("TextEditor::replace_section", text)?;
@@ -147,6 +157,17 @@ impl TextEditor {
                 selection.into_raw(),
                 text.as_ptr(),
             );
+            Ok(())
+        })?
+        .map(|_| self.invalidate_layout())
+    }
+
+    /// Inserts UTF-8 text at a document position as an undoable transaction.
+    pub fn insert_section_text(&mut self, position: Position, text: &str) -> CteResult<()> {
+        let text = c_string("TextEditor::insert_section_text", text)?;
+        self.try_with_context("TextEditor::insert_section_text", |raw| unsafe {
+            validate_position(raw, "TextEditor::insert_section_text", position)?;
+            sys::TextEditor_InsertSectionText(raw, position.into_raw(), text.as_ptr());
             Ok(())
         })?
         .map(|_| self.invalidate_layout())
@@ -217,6 +238,54 @@ impl TextEditor {
     pub fn palette(&self) -> Palette {
         self.with_context("TextEditor::palette", |raw| unsafe {
             Palette::copy_from_raw(sys::TextEditor_GetPalette(raw))
+        })
+    }
+
+    /// Returns the syntax highlight color at `position`.
+    pub fn color_at(&self, position: Position) -> CteResult<PaletteColor> {
+        const OPERATION: &str = "TextEditor::color_at";
+        self.try_with_context(OPERATION, |raw| unsafe {
+            validate_position(raw, OPERATION, position)?;
+            let color = sys::TextEditor_GetColor(raw, position.into_raw());
+            PaletteColor::from_raw(color).ok_or(CteError::InvalidValue {
+                operation: OPERATION,
+                parameter: "color",
+                requirement: "a valid TextEditor::Color palette slot",
+            })
+        })?
+    }
+
+    /// Returns whether `position` lies within the current document bounds.
+    pub fn is_valid_position(&self, position: Position) -> bool {
+        self.with_context("TextEditor::is_valid_position", |raw| unsafe {
+            sys::TextEditor_IsValidPos_DocPos(raw, position.into_raw())
+        })
+    }
+
+    /// Clamps `position` into the current document bounds.
+    pub fn normalize_position(&self, position: Position) -> Position {
+        self.with_context("TextEditor::normalize_position", |raw| unsafe {
+            Position::from_raw(sys::TextEditor_NormalizePos_DocPos(
+                raw,
+                position.into_raw(),
+            ))
+        })
+    }
+
+    /// Returns whether `position` lies within the current visual layout bounds.
+    pub fn is_valid_visual_position(&self, position: VisualPosition) -> bool {
+        self.with_context("TextEditor::is_valid_visual_position", |raw| unsafe {
+            sys::TextEditor_IsValidPos_VisPos(raw, position.into_raw())
+        })
+    }
+
+    /// Clamps `position` into the current visual layout bounds.
+    pub fn normalize_visual_position(&self, position: VisualPosition) -> VisualPosition {
+        self.with_context("TextEditor::normalize_visual_position", |raw| unsafe {
+            VisualPosition::from_raw(sys::TextEditor_NormalizePos_VisPos(
+                raw,
+                position.into_raw(),
+            ))
         })
     }
 

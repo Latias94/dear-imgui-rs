@@ -144,6 +144,13 @@ fn trie_attachment_is_exclusive_replaceable_and_editor_owned() {
 fn autocomplete_observes_julia_nested_comments_from_the_render_loop() {
     let mut context = context();
     let mut editor = TextEditor::create(&context);
+    let mut mappings = editor.key_mappings().unwrap();
+    mappings.insert(
+        KeyChord::new(Key::Space).with_mods(KeyMods::CTRL),
+        false,
+        dear_imgui_cte::EditorFunction::TriggerAutoComplete,
+    );
+    editor.set_key_mappings(&mappings).unwrap();
     editor.set_text("#= outer\n#= inner =#\nal\n=#").unwrap();
     editor.set_cursor(Position::new(2, 2)).unwrap();
     editor.set_language(Some(Language::Julia));
@@ -154,7 +161,6 @@ fn autocomplete_observes_julia_nested_comments_from_the_render_loop() {
             &AutocompleteConfig::new()
                 .trigger_on_typing(false)
                 .trigger_in_comments(true)
-                .shortcut(KeyChord::new(Key::Space).with_mods(KeyMods::CTRL))
                 .trigger_delay(Duration::ZERO),
             move |request| {
                 let call = callback_calls.get();
@@ -198,13 +204,19 @@ fn autocomplete_observes_julia_nested_comments_from_the_render_loop() {
 fn replacing_autocomplete_cancels_queued_activation() {
     let mut context = context();
     let mut editor = TextEditor::create(&context);
+    let mut mappings = editor.key_mappings().unwrap();
+    mappings.insert(
+        KeyChord::new(Key::Space).with_mods(KeyMods::CTRL),
+        false,
+        dear_imgui_cte::EditorFunction::TriggerAutoComplete,
+    );
+    editor.set_key_mappings(&mappings).unwrap();
     editor.set_text("al").unwrap();
     editor.set_cursor(Position::new(0, 2)).unwrap();
     editor.set_language(Some(Language::Cpp));
 
     let config = AutocompleteConfig::new()
         .trigger_on_typing(false)
-        .shortcut(KeyChord::new(Key::Space).with_mods(KeyMods::CTRL))
         .trigger_delay(Duration::from_millis(30));
 
     let old_calls = Rc::new(Cell::new(0));
@@ -241,11 +253,17 @@ fn replacing_autocomplete_cancels_queued_activation() {
 fn accepting_a_labeled_completion_replaces_the_requested_glyphs() {
     let mut context = context();
     let mut editor = TextEditor::create(&context);
+    let mut mappings = editor.key_mappings().unwrap();
+    mappings.insert(
+        KeyChord::new(Key::Space).with_mods(KeyMods::CTRL),
+        false,
+        dear_imgui_cte::EditorFunction::TriggerAutoComplete,
+    );
+    editor.set_key_mappings(&mappings).unwrap();
     editor.set_text("界 @\\alSuffix!").unwrap();
     editor.set_cursor(Position::new(0, 6)).unwrap();
     let config = AutocompleteConfig::new()
-        .word_characters("\\")
-        .shortcut(KeyChord::new(Key::Space).with_mods(KeyMods::CTRL))
+        .extra_word_codepoints("\\")
         .trigger_delay(Duration::ZERO);
     editor
         .set_autocomplete(&config, |request| {
@@ -296,8 +314,8 @@ fn typing_a_custom_trigger_accepts_async_insertion_text() {
     editor
         .set_autocomplete(
             &AutocompleteConfig::new()
-                .trigger_characters("§")
-                .word_characters("§")
+                .trigger_codepoints("§")
+                .extra_word_codepoints("§")
                 .trigger_delay(Duration::ZERO),
             move |request| {
                 assert_eq!(request.search_term().unwrap(), "§");

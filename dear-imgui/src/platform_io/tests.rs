@@ -1023,6 +1023,21 @@ mod abi_probe_tests {
             std::mem::offset_of!(sys::ImDrawList, _DrawFlagsStack)
         );
         require_match!(
+            "ImGuiStyle.size",
+            probe.ImGuiStyleSize,
+            std::mem::size_of::<sys::ImGuiStyle>()
+        );
+        require_match!(
+            "ImGuiStyle.SymbolArrowSizeFactor",
+            probe.ImGuiStyleSymbolArrowSizeFactorOffset,
+            std::mem::offset_of!(sys::ImGuiStyle, SymbolArrowSizeFactor)
+        );
+        require_match!(
+            "ImGuiStyle.SymbolArrowThicknessFactor",
+            probe.ImGuiStyleSymbolArrowThicknessFactorOffset,
+            std::mem::offset_of!(sys::ImGuiStyle, SymbolArrowThicknessFactor)
+        );
+        require_match!(
             "ImGuiStyle.AntiAliasedLineEnds",
             probe.ImGuiStyleLineEndsOffset,
             std::mem::offset_of!(sys::ImGuiStyle, AntiAliasedLineEnds)

@@ -5,7 +5,7 @@ use crate::{
     sys,
     text_editor::TextEditor,
 };
-use dear_imgui_rs::{Key, KeyChord, KeyMods, ffi::RawBox};
+use dear_imgui_rs::ffi::RawBox;
 use std::{
     ffi::{CStr, c_char, c_void},
     marker::PhantomData,
@@ -24,9 +24,8 @@ pub struct AutocompleteConfig {
     trigger_on_shortcut: bool,
     trigger_in_comments: bool,
     trigger_in_strings: bool,
-    trigger_characters: String,
-    word_characters: String,
-    shortcut: KeyChord,
+    trigger_codepoints: String,
+    extra_word_codepoints: String,
     auto_insert_single_suggestion: bool,
     trigger_delay: Duration,
     no_suggestions_label: String,
@@ -35,19 +34,13 @@ pub struct AutocompleteConfig {
 
 impl Default for AutocompleteConfig {
     fn default() -> Self {
-        let modifier = if cfg!(target_vendor = "apple") {
-            KeyMods::SUPER
-        } else {
-            KeyMods::CTRL
-        };
         Self {
             trigger_on_typing: true,
             trigger_on_shortcut: true,
             trigger_in_comments: false,
             trigger_in_strings: false,
-            trigger_characters: String::new(),
-            word_characters: String::new(),
-            shortcut: KeyChord::new(Key::Space).with_mods(modifier),
+            trigger_codepoints: String::new(),
+            extra_word_codepoints: String::new(),
             auto_insert_single_suggestion: false,
             trigger_delay: Duration::from_millis(200),
             no_suggestions_label: "No suggestions".to_owned(),
@@ -81,20 +74,18 @@ impl AutocompleteConfig {
         self
     }
 
-    /// Adds UTF-8 characters that trigger completion when typed, such as `.`.
-    pub fn trigger_characters(mut self, characters: impl Into<String>) -> Self {
-        self.trigger_characters = characters.into();
+    /// Adds UTF-8 codepoints that trigger completion when typed, such as `.`.
+    ///
+    /// To customize the manual completion shortcut, configure [`crate::EditorFunction::TriggerAutoComplete`]
+    /// through [`crate::KeyMappings`] and [`crate::TextEditor::set_key_mappings`].
+    pub fn trigger_codepoints(mut self, codepoints: impl Into<String>) -> Self {
+        self.trigger_codepoints = codepoints.into();
         self
     }
 
-    /// Adds UTF-8 characters to the search term's word characters, such as `\\`.
-    pub fn word_characters(mut self, characters: impl Into<String>) -> Self {
-        self.word_characters = characters.into();
-        self
-    }
-
-    pub fn shortcut(mut self, shortcut: KeyChord) -> Self {
-        self.shortcut = shortcut;
+    /// Adds UTF-8 codepoints to the search term's word codepoints, such as `\\`.
+    pub fn extra_word_codepoints(mut self, codepoints: impl Into<String>) -> Self {
+        self.extra_word_codepoints = codepoints.into();
         self
     }
 
@@ -402,8 +393,8 @@ impl TextEditor {
         }
         let delay_ms = delay_ms as u64;
         let label = c_string(OPERATION, &config.no_suggestions_label)?;
-        let triggers = c_string(OPERATION, &config.trigger_characters)?;
-        let words = c_string(OPERATION, &config.word_characters)?;
+        let triggers = c_string(OPERATION, &config.trigger_codepoints)?;
+        let words = c_string(OPERATION, &config.extra_word_codepoints)?;
 
         // The editor owns this slot and unregisters it before dropping its native handle.
         let editor = self.raw_ptr();
@@ -429,12 +420,6 @@ impl TextEditor {
                 config.trigger_on_shortcut,
                 config.trigger_in_comments,
                 config.trigger_in_strings,
-            )
-        })?;
-        check_status(OPERATION, unsafe {
-            sys::dear_imgui_cte_autocomplete_config_set_shortcut(
-                native.raw(),
-                config.shortcut.raw(),
             )
         })?;
         check_status(OPERATION, unsafe {
@@ -714,16 +699,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn default_shortcut_matches_the_upstream_apple_contract() {
-        let expected_modifier = if cfg!(target_vendor = "apple") {
-            KeyMods::SUPER
-        } else {
-            KeyMods::CTRL
-        };
-
-        assert_eq!(
-            AutocompleteConfig::default().shortcut,
-            KeyChord::new(Key::Space).with_mods(expected_modifier)
-        );
+    fn default_config_matches_upstream_defaults() {
+        let config = AutocompleteConfig::default();
+        assert!(config.trigger_on_typing);
+        assert!(config.trigger_on_shortcut);
+        assert!(!config.trigger_in_comments);
+        assert!(!config.trigger_in_strings);
+        assert!(config.trigger_codepoints.is_empty());
+        assert!(config.extra_word_codepoints.is_empty());
+        assert!(!config.auto_insert_single_suggestion);
+        assert_eq!(config.trigger_delay, Duration::from_millis(200));
+        assert_eq!(config.no_suggestions_label, "No suggestions");
+        assert_eq!(config.suggestion_width, 30);
     }
 }
