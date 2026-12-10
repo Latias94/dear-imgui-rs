@@ -37,13 +37,13 @@ fn test_lock() -> MutexGuard<'static, ()> {
 
 fn context() -> Context {
     let mut context = Context::create();
+    context.io_mut().set_display_size([128.0, 128.0]);
+    context.io_mut().set_delta_time(1.0 / 60.0);
     context
         .font_atlas()
         .try_claim_legacy_renderer()
         .expect("headless test requires the legacy font-atlas capability")
         .build();
-    context.io_mut().set_display_size([128.0, 128.0]);
-    context.io_mut().set_delta_time(1.0 / 60.0);
     context
 }
 

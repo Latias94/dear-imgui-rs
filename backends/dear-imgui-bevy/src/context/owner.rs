@@ -815,6 +815,10 @@ mod tests {
     fn viewport_owner() -> ContextOwner {
         let mut context = dear_imgui_rs::Context::create();
         context.io_mut().set_config_input_trickle_event_queue(false);
+        context.prepare_frame(dear_imgui_rs::FramePrepareOptions::new(
+            [64.0, 64.0],
+            1.0 / 60.0,
+        ));
         context
             .font_atlas()
             .try_claim_legacy_renderer()

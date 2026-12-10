@@ -449,13 +449,13 @@ mod viewport_route_contract_tests {
         let expected = Context::create();
         let expected_binding = expected.binding();
         let mut foreign = Context::create();
+        foreign.io_mut().set_display_size([128.0, 128.0]);
+        foreign.io_mut().set_delta_time(1.0 / 60.0);
         foreign
             .font_atlas()
             .try_claim_legacy_renderer()
             .expect("legacy renderer font atlas should be available")
             .build();
-        foreign.io_mut().set_display_size([128.0, 128.0]);
-        foreign.io_mut().set_delta_time(1.0 / 60.0);
         let frame = foreign.begin_frame();
         let error = ensure_matching_frame_token(&expected_binding, &frame).unwrap_err();
         assert!(matches!(error, Sdl3BackendError::ContextMismatch { .. }));

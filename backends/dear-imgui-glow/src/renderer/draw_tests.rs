@@ -332,12 +332,12 @@ fn render_sampler_sequence(has_sampler_objects: bool, initial_pipeline: Option<u
             draw_callback_set_sampler_from_texture,
         ));
     }
+    context.prepare_frame(FramePrepareOptions::new([64.0, 64.0], 1.0 / 60.0));
     context
         .font_atlas()
         .try_claim_legacy_renderer()
         .unwrap()
         .build();
-    context.prepare_frame(FramePrepareOptions::new([64.0, 64.0], 1.0 / 60.0));
     let ui = context.frame();
     let draw_list = ui.get_background_draw_list();
     draw_list.set_sampler_nearest();

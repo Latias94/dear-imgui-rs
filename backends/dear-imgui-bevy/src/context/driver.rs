@@ -323,7 +323,11 @@ pub(crate) fn drive_imgui_contexts(world: &mut World) {
                         .framebuffer_scale(framebuffer_scale);
                     if renderer_consumer.is_some() {
                         prepare = prepare.renderer_has_textures();
-                    } else {
+                    }
+                    // Populate display size and framebuffer scale before building an empty legacy
+                    // atlas so Dear ImGui 1.93+'s default-font heuristic sees the live metrics.
+                    context.prepare_frame(prepare);
+                    if renderer_consumer.is_none() {
                         let legacy =
                             context
                                 .font_atlas()
@@ -336,7 +340,6 @@ pub(crate) fn drive_imgui_contexts(world: &mut World) {
                             legacy.build();
                         }
                     }
-                    context.prepare_frame(prepare);
                     let context_raw = context.as_raw();
                     let ui = context.frame();
 

@@ -439,13 +439,13 @@ mod retention_tests {
     fn context_retention_locks_after_the_first_frame() {
         let _guard = crate::test_support::imgui_context_guard();
         let mut context = Context::create();
+        context.io_mut().set_display_size([128.0, 128.0]);
+        context.io_mut().set_delta_time(1.0 / 60.0);
         context
             .font_atlas()
             .try_claim_legacy_renderer()
             .expect("legacy renderer font atlas should be available")
             .build();
-        context.io_mut().set_display_size([128.0, 128.0]);
-        context.io_mut().set_delta_time(1.0 / 60.0);
         let _ui = context.frame();
         drop(context.render_legacy());
 

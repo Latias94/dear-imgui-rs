@@ -578,12 +578,12 @@ mod tests {
             .unwrap()
             .defer_to_context();
         context.set_ini_filename(None::<&str>).unwrap();
+        context.prepare_frame(FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
         context
             .font_atlas()
             .try_claim_legacy_renderer()
             .unwrap()
             .build();
-        context.prepare_frame(FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
         let flags = context.io().backend_flags()
             | crate::BackendFlags::PLATFORM_HAS_VIEWPORTS
             | crate::BackendFlags::RENDERER_HAS_VIEWPORTS;

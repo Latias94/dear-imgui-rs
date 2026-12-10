@@ -43,6 +43,12 @@ enum FontSourceKind<'a> {
 
 impl<'a> FontSource<'a> {
     /// Creates an embedded default font source with dynamic sizing.
+    ///
+    /// Dear ImGui 1.93+ selects between the bitmap and vector default fonts heuristically from
+    /// the current scale parameters (`DisplayFramebufferScale`, `FontScaleDpi`, `FontScaleMain`,
+    /// `FontSizeBase`) and asserts in debug builds on frame 2 if those parameters cross the
+    /// heuristic threshold after load. Prefer [`Self::default_vector`] or [`Self::default_bitmap`]
+    /// when adding fonts before platform DPI is initialized or when DPI may change during startup.
     pub fn default_font() -> Self {
         Self {
             kind: FontSourceKind::Default,
@@ -52,6 +58,11 @@ impl<'a> FontSource<'a> {
     }
 
     /// Creates an embedded default font source with a reference size.
+    ///
+    /// When an explicit pixel size is set, Dear ImGui's vector-vs-bitmap heuristic is evaluated
+    /// using that reference size (if `Style.FontSizeBase` is still unset) so the choice stays
+    /// consistent across frame 0 and frame 2. Prefer [`Self::default_vector_with_size`] or
+    /// [`Self::default_bitmap_with_size`] when DPI may also change during startup.
     pub fn default_font_with_size(size: f32) -> Self {
         Self {
             size_pixels: Some(size),
@@ -514,11 +525,57 @@ impl FontAtlas {
     }
 
     fn add_font_default_internal(&self, font_cfg: Option<&FontConfig>) -> crate::fonts::FontId {
-        self.add_embedded_default_font(
-            font_cfg,
-            "FontAtlas::add_font()",
-            sys::ImFontAtlas_AddFontDefault,
-        )
+        let explicit_size = font_cfg
+            .map(|config| config.raw.SizePixels)
+            .filter(|&size| size > 0.0);
+        let add_font: unsafe extern "C" fn(
+            *mut sys::ImFontAtlas,
+            *const sys::ImFontConfig,
+        ) -> *mut sys::ImFont = if let Some(size_pixels) = explicit_size {
+            // Dear ImGui 1.93.1's `ImFontAtlas::AddFontDefault(font_cfg)` evaluates its bitmap vs
+            // vector heuristic using `Style.FontSizeBase` (defaulting to 13.0 before frame 0) and
+            // ignores `font_cfg->SizePixels`. On frame 0, `UpdateFontsNewFrame()` promotes the
+            // font's `LegacySize` (`SizePixels`) into `Style.FontSizeBase`, which triggers the
+            // frame-2 `LoadedFontDefaultAsVector` assertion whenever `SizePixels >= 15.0` at 1.0x
+            // scale. Evaluate the same heuristic with `SizePixels` and dispatch explicitly.
+            if self.default_font_heuristic_prefers_vector(size_pixels) {
+                sys::ImFontAtlas_AddFontDefaultVector
+            } else {
+                sys::ImFontAtlas_AddFontDefaultBitmap
+            }
+        } else {
+            sys::ImFontAtlas_AddFontDefault
+        };
+        self.add_embedded_default_font(font_cfg, "FontAtlas::add_font()", add_font)
+    }
+
+    fn default_font_heuristic_prefers_vector(&self, explicit_size_pixels: f32) -> bool {
+        unsafe {
+            let ctx = (*self.raw()).OwnerContext;
+            if ctx.is_null() {
+                return true;
+            }
+            let io = &(*ctx).IO;
+            let style = &(*ctx).Style;
+            let mut fb_scale = if io.DisplayFramebufferScale.x != 0.0 {
+                io.DisplayFramebufferScale.x
+            } else {
+                1.0
+            };
+            if io.DisplayFramebufferScale.x == 1.0
+                && io.DisplaySize.x <= 0.0
+                && io.ConfigMacOSXBehaviors
+            {
+                fb_scale = 2.0;
+            }
+            let scale = style.FontScaleMain * style.FontScaleDpi * fb_scale;
+            let base_size = if style.FontSizeBase > 0.0 {
+                style.FontSizeBase
+            } else {
+                explicit_size_pixels
+            };
+            base_size * scale >= 15.0
+        }
     }
 
     fn add_font_default_vector_internal(

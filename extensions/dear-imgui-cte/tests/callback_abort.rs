@@ -34,6 +34,7 @@ fn panicking_line_number_callback_aborts_without_crossing_render_frames() {
     const LINE_NUMBER_CHILD_ENV: &str = "DEAR_IMGUI_CTE_PANIC_LINE_NUMBER_CHILD";
     if env::var_os(LINE_NUMBER_CHILD_ENV).is_some() {
         let mut context = Context::create();
+        context.prepare_frame(FramePrepareOptions::new([640.0, 480.0], 1.0 / 60.0));
         context
             .font_atlas()
             .try_claim_legacy_renderer()

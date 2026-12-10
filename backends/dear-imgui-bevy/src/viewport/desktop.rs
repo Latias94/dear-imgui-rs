@@ -44,7 +44,7 @@ fn desktop_position_from_physical(position: IVec2, scale_factor: f32) -> [f32; 2
 }
 
 #[cfg(all(feature = "multi-viewport", not(target_arch = "wasm32")))]
-fn desktop_size_from_physical(size: [u32; 2], scale_factor: f32) -> [f32; 2] {
+pub(crate) fn desktop_size_from_physical(size: [u32; 2], scale_factor: f32) -> [f32; 2] {
     let size = [size[0] as f32, size[1] as f32];
     match native_desktop_coordinate_space() {
         DesktopCoordinateSpace::Physical => size,
@@ -56,7 +56,18 @@ fn desktop_size_from_physical(size: [u32; 2], scale_factor: f32) -> [f32; 2] {
 }
 
 #[cfg(all(feature = "multi-viewport", not(target_arch = "wasm32")))]
-pub(super) fn desktop_framebuffer_scale(scale_factor: f32) -> [f32; 2] {
+pub(crate) fn desktop_size_from_logical(size: [f32; 2], scale_factor: f32) -> [f32; 2] {
+    match native_desktop_coordinate_space() {
+        DesktopCoordinateSpace::Physical => {
+            let scale_factor = positive_finite_or(scale_factor, 1.0);
+            [size[0] * scale_factor, size[1] * scale_factor]
+        }
+        DesktopCoordinateSpace::Logical => size,
+    }
+}
+
+#[cfg(all(feature = "multi-viewport", not(target_arch = "wasm32")))]
+pub(crate) fn desktop_framebuffer_scale(scale_factor: f32) -> [f32; 2] {
     match native_desktop_coordinate_space() {
         DesktopCoordinateSpace::Physical => [1.0, 1.0],
         DesktopCoordinateSpace::Logical => {

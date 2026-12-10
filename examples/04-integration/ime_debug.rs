@@ -45,8 +45,8 @@ fn try_merge_noto_sans_sc(context: &mut Context) -> Result<(), String> {
 fn init_fonts(context: &mut Context) -> bool {
     let fonts = context.font_atlas();
 
-    // Make sure we have a default Latin font.
-    fonts.add_font(&[FontSource::default_font_with_size(16.0)]);
+    // Make sure we have a default Latin font without relying on startup DPI heuristics.
+    fonts.add_font(&[FontSource::default_vector_with_size(16.0)]);
 
     // Optional debug mode: skip the initial CJK merge so we can reproduce/test runtime merging.
     // If you render CJK before merging, Dear ImGui may cache "missing glyph" results in baked

@@ -488,11 +488,11 @@ fn enable_multi_viewport_does_not_enable_docking() {
 fn frame_preserves_imgui_fallback_when_backends_decline_multi_viewport_support() {
     let _guard = crate::test_support::imgui_context_guard();
     let mut ctx = Context::create();
+    ctx.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
     ctx.font_atlas()
         .try_claim_legacy_renderer()
         .expect("legacy renderer font atlas should be available")
         .build();
-    ctx.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
     ctx.enable_multi_viewport();
 
     ctx.frame().text("fallback to the main viewport");
@@ -509,11 +509,11 @@ fn frame_preserves_imgui_fallback_when_backends_decline_multi_viewport_support()
 fn frame_rejects_missing_required_platform_callbacks_before_entering_native_code() {
     let _guard = crate::test_support::imgui_context_guard();
     let mut ctx = Context::create();
+    ctx.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
     ctx.font_atlas()
         .try_claim_legacy_renderer()
         .expect("legacy renderer font atlas should be available")
         .build();
-    ctx.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
     ctx.enable_multi_viewport();
     let mut backend_flags = ctx.io().backend_flags();
     backend_flags.insert(
@@ -537,11 +537,11 @@ fn frame_rejects_missing_required_platform_callbacks_before_entering_native_code
 fn frame_rejects_transparent_docking_without_window_alpha_before_native_code() {
     let _guard = crate::test_support::imgui_context_guard();
     let mut ctx = Context::create();
+    ctx.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
     ctx.font_atlas()
         .try_claim_legacy_renderer()
         .expect("legacy renderer font atlas should be available")
         .build();
-    ctx.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
     let platform_attachment = install_complete_test_viewport_backend(&mut ctx);
 
     let mut config_flags = ctx.io().config_flags();
@@ -567,11 +567,11 @@ fn frame_rejects_transparent_docking_without_window_alpha_before_native_code() {
 fn frame_rejects_enabling_multi_viewport_between_the_first_and_second_frames() {
     let _guard = crate::test_support::imgui_context_guard();
     let mut ctx = Context::create();
+    ctx.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
     ctx.font_atlas()
         .try_claim_legacy_renderer()
         .expect("legacy renderer font atlas should be available")
         .build();
-    ctx.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
 
     ctx.frame().text("first frame without viewports");
     drop(ctx.render_legacy());
@@ -593,11 +593,11 @@ fn frame_rejects_enabling_multi_viewport_between_the_first_and_second_frames() {
 fn frame_prepares_a_completed_disabled_frame_for_late_multi_viewport_enablement() {
     let _guard = crate::test_support::imgui_context_guard();
     let mut ctx = Context::create();
+    ctx.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
     ctx.font_atlas()
         .try_claim_legacy_renderer()
         .expect("legacy renderer font atlas should be available")
         .build();
-    ctx.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
     let platform_attachment = install_complete_test_viewport_backend(&mut ctx);
 
     let create_callback = unsafe { (*ctx.platform_io().as_raw()).Platform_CreateWindow };
@@ -626,11 +626,11 @@ fn frame_prepares_a_completed_disabled_frame_for_late_multi_viewport_enablement(
 fn platform_window_calls_enforce_the_native_frame_order_in_rust() {
     let _guard = crate::test_support::imgui_context_guard();
     let mut ctx = Context::create();
+    ctx.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
     ctx.font_atlas()
         .try_claim_legacy_renderer()
         .expect("legacy renderer font atlas should be available")
         .build();
-    ctx.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
     TEST_RENDER_WINDOW_CALLS.store(0, Ordering::SeqCst);
     unsafe {
         ctx.platform_io_mut()
@@ -782,11 +782,11 @@ fn postflight_platform_window_teardown_error_does_not_leave_the_scope_active() {
 fn default_platform_render_requires_a_callback_render_path() {
     let _guard = crate::test_support::imgui_context_guard();
     let mut ctx = Context::create();
+    ctx.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
     ctx.font_atlas()
         .try_claim_legacy_renderer()
         .expect("legacy renderer font atlas should be available")
         .build();
-    ctx.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
     ctx.frame().text("no default renderer callback");
     drop(ctx.render_legacy());
     ctx.update_platform_windows();
@@ -801,11 +801,11 @@ fn default_platform_render_requires_a_callback_render_path() {
 fn end_frame_is_idempotent_and_allows_a_new_frame() {
     let _guard = crate::test_support::imgui_context_guard();
     let mut ctx = Context::create();
+    ctx.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
     ctx.font_atlas()
         .try_claim_legacy_renderer()
         .expect("legacy renderer font atlas should be available")
         .build();
-    ctx.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
 
     ctx.frame().text("first frame");
     assert!(ctx.end_frame());
@@ -827,11 +827,11 @@ fn end_frame_is_idempotent_and_allows_a_new_frame() {
 fn frame_lifecycle_stamp_observes_an_idle_round_trip() {
     let _guard = crate::test_support::imgui_context_guard();
     let mut ctx = Context::create();
+    ctx.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
     ctx.font_atlas()
         .try_claim_legacy_renderer()
         .expect("legacy renderer font atlas should be available")
         .build();
-    ctx.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
 
     let before = ctx.frame_lifecycle_stamp();
     drop(ctx.begin_frame());
@@ -961,12 +961,12 @@ fn scoped_context_operation_error_closes_an_open_frame_and_can_reenter() {
     let mut suspended = Context::create();
 
     let error = suspended.try_with_current(|context| {
+        context.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
         context
             .font_atlas()
             .try_claim_legacy_renderer()
             .expect("legacy renderer font atlas should be available")
             .build();
-        context.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
         context.frame().text("frame left open by an error");
         Err::<(), _>("stop")
     });
@@ -993,12 +993,12 @@ fn scoped_context_operation_success_reports_and_closes_an_open_frame() {
 
     let error = suspended
         .try_with_current::<(), ()>(|context| {
+            context.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
             context
                 .font_atlas()
                 .try_claim_legacy_renderer()
                 .expect("legacy renderer font atlas should be available")
                 .build();
-            context.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
             context
                 .frame()
                 .text("successful closure left this frame open");
@@ -1028,12 +1028,12 @@ fn scoped_context_operation_panic_closes_an_open_frame_and_preserves_the_payload
 
     let panic = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let _ = suspended.try_with_current::<(), ()>(|context| {
+            context.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
             context
                 .font_atlas()
                 .try_claim_legacy_renderer()
                 .expect("legacy renderer font atlas should be available")
                 .build();
-            context.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
             context.frame().text("panicking frame");
             std::panic::panic_any(0xC0FFEE_u32);
         });
@@ -1456,11 +1456,11 @@ fn attachments_use_phased_teardown_and_reject_ordinary_binding() {
 fn context_drop_ends_an_open_frame_before_attachment_quiesce() {
     let _guard = crate::test_support::imgui_context_guard();
     let mut ctx = Context::create();
+    ctx.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
     ctx.font_atlas()
         .try_claim_legacy_renderer()
         .expect("legacy renderer font atlas should be available")
         .build();
-    ctx.prepare_frame(super::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
     let attachment = Rc::new(RecordingAttachment::new(Rc::new(RefCell::new(Vec::new()))));
     let frame_closed = Rc::clone(&attachment.frame_closed_before_quiesce);
     let _lease = ctx
@@ -1938,13 +1938,13 @@ fn ui_stack_tokens_drop_on_owner_context_and_restore_previous_current_context() 
     let raw_b = suspended_b.raw;
 
     unsafe { crate::sys::igSetCurrentContext(raw_a) };
+    ctx_a.io_mut().set_display_size([128.0, 128.0]);
+    ctx_a.io_mut().set_delta_time(1.0 / 60.0);
     ctx_a
         .font_atlas()
         .try_claim_legacy_renderer()
         .expect("legacy renderer font atlas should be available")
         .build();
-    ctx_a.io_mut().set_display_size([128.0, 128.0]);
-    ctx_a.io_mut().set_delta_time(1.0 / 60.0);
 
     {
         let ui_a = ctx_a.frame();
@@ -1978,13 +1978,13 @@ fn creating_a_context_during_submission_preserves_the_native_frame() {
     let _guard = crate::test_support::imgui_context_guard();
     let mut owner = Context::create();
     let owner_raw = owner.raw;
+    owner.io_mut().set_display_size([128.0, 128.0]);
+    owner.io_mut().set_delta_time(1.0 / 60.0);
     owner
         .font_atlas()
         .try_claim_legacy_renderer()
         .unwrap()
         .build();
-    owner.io_mut().set_display_size([128.0, 128.0]);
-    owner.io_mut().set_delta_time(1.0 / 60.0);
 
     let ui = owner.frame();
     let foreign = Context::create();
@@ -2003,13 +2003,13 @@ fn ui_methods_run_on_owner_context_and_restore_previous_current_context() {
     let raw_b = suspended_b.raw;
 
     unsafe { crate::sys::igSetCurrentContext(raw_a) };
+    ctx_a.io_mut().set_display_size([128.0, 128.0]);
+    ctx_a.io_mut().set_delta_time(1.0 / 60.0);
     ctx_a
         .font_atlas()
         .try_claim_legacy_renderer()
         .expect("legacy renderer font atlas should be available")
         .build();
-    ctx_a.io_mut().set_display_size([128.0, 128.0]);
-    ctx_a.io_mut().set_delta_time(1.0 / 60.0);
 
     {
         let ui_a = ctx_a.frame();
@@ -2085,13 +2085,13 @@ fn font_stack_token_drops_on_owner_context_and_restores_previous_current_context
     let font = ctx_a
         .font_atlas()
         .add_font(&[crate::FontSource::default_font()]);
+    ctx_a.io_mut().set_display_size([128.0, 128.0]);
+    ctx_a.io_mut().set_delta_time(1.0 / 60.0);
     ctx_a
         .font_atlas()
         .try_claim_legacy_renderer()
         .expect("legacy renderer font atlas should be available")
         .build();
-    ctx_a.io_mut().set_display_size([128.0, 128.0]);
-    ctx_a.io_mut().set_delta_time(1.0 / 60.0);
 
     let token = ctx_a.frame().push_font(font);
 

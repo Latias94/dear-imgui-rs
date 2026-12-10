@@ -575,13 +575,13 @@ mod tests {
         let mut foreign = Context::create();
         for context in [&mut owner, &mut foreign] {
             context.set_ini_filename(None::<String>).unwrap();
+            context.io_mut().set_display_size([800.0, 600.0]);
+            context.io_mut().set_delta_time(1.0 / 60.0);
             context
                 .font_atlas()
                 .try_claim_legacy_renderer()
                 .unwrap()
                 .build();
-            context.io_mut().set_display_size([800.0, 600.0]);
-            context.io_mut().set_delta_time(1.0 / 60.0);
         }
 
         let label = c"File browser modal context regression";
@@ -644,13 +644,13 @@ mod tests {
 
         let mut context = Context::create();
         context.set_ini_filename(None::<String>).unwrap();
+        context.io_mut().set_display_size([640.0, 480.0]);
+        context.io_mut().set_delta_time(1.0 / 60.0);
         context
             .font_atlas()
             .try_claim_legacy_renderer()
             .unwrap()
             .build();
-        context.io_mut().set_display_size([640.0, 480.0]);
-        context.io_mut().set_delta_time(1.0 / 60.0);
 
         for (origin, frame_padding) in [
             (PlaceOrigin::Code, [4.0, 3.0]),
@@ -802,13 +802,13 @@ mod tests {
 
         let mut context = Context::create();
         context.set_ini_filename(None::<String>).unwrap();
+        context.io_mut().set_display_size([640.0, 480.0]);
+        context.io_mut().set_delta_time(1.0 / 60.0);
         context
             .font_atlas()
             .try_claim_legacy_renderer()
             .unwrap()
             .build();
-        context.io_mut().set_display_size([640.0, 480.0]);
-        context.io_mut().set_delta_time(1.0 / 60.0);
         let entries: Vec<_> = (0..2_000)
             .map(|index| file_entry(&format!("/virtual/file-{index:04}.txt")))
             .collect();

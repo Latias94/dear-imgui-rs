@@ -1178,13 +1178,13 @@ fn public_route_rejects_foreign_frame_before_platform_or_renderer_side_effects()
         });
 
     let mut source = Context::create();
+    source.io_mut().set_display_size([128.0, 128.0]);
+    source.io_mut().set_delta_time(1.0 / 60.0);
     source
         .font_atlas()
         .try_claim_legacy_renderer()
         .expect("foreign test Context should own its legacy font atlas")
         .build();
-    source.io_mut().set_display_size([128.0, 128.0]);
-    source.io_mut().set_delta_time(1.0 / 60.0);
     let actual = source.id();
     let frame = source.begin_frame();
     let platform_scope_called = Cell::new(false);
@@ -1244,13 +1244,13 @@ fn owning_runtime_rejects_foreign_frame_before_target_fault_or_renderer_entry() 
         });
 
     let mut source = Context::create();
+    source.io_mut().set_display_size([128.0, 128.0]);
+    source.io_mut().set_delta_time(1.0 / 60.0);
     source
         .font_atlas()
         .try_claim_legacy_renderer()
         .expect("foreign test Context should own its legacy font atlas")
         .build();
-    source.io_mut().set_display_size([128.0, 128.0]);
-    source.io_mut().set_delta_time(1.0 / 60.0);
     let actual = source.id();
     let frame = source.begin_frame();
 

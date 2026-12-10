@@ -547,6 +547,11 @@ mod tests {
     fn dpi_change_keeps_queued_click_at_its_own_position_and_preserves_drag_origin() {
         let _guard = lock_context();
         let mut context = Context::create();
+        // Dear ImGui 1.93.1 asserts on frame 2 if implicit AddFontDefault() was chosen under one
+        // framebuffer scale and DPI changes across the vector/bitmap threshold before frame 2.
+        context
+            .font_atlas()
+            .add_font(&[dear_imgui_rs::FontSource::default_vector()]);
         context.prepare_frame(
             dear_imgui_rs::FramePrepareOptions::new([640.0, 480.0], 1.0 / 60.0)
                 .renderer_has_textures(),
@@ -579,6 +584,9 @@ mod tests {
     fn dpi_change_reprojects_queued_mouse_and_touch_in_physical_pixels() {
         let _guard = lock_context();
         let mut context = Context::create();
+        context
+            .font_atlas()
+            .add_font(&[dear_imgui_rs::FontSource::default_vector()]);
         context.prepare_frame(
             dear_imgui_rs::FramePrepareOptions::new([640.0, 480.0], 1.0 / 60.0)
                 .renderer_has_textures(),

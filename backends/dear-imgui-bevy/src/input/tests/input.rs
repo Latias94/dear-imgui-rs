@@ -208,10 +208,27 @@ fn prepare_imgui_context(app: &mut App) {
     let uses_managed_renderer = app.get_sub_app(RenderApp).is_some();
     #[cfg(not(feature = "render"))]
     let uses_managed_renderer = false;
+    let primary_metrics = app
+        .world_mut()
+        .query_filtered::<&Window, With<PrimaryWindow>>()
+        .single(app.world())
+        .ok()
+        .map(|window| {
+            (
+                [window.width(), window.height()],
+                [window.scale_factor(), window.scale_factor()],
+            )
+        });
     configure_primary(app, |context| {
         context.io_mut().set_delta_time(1.0 / 60.0);
         context.io_mut().set_config_input_trickle_event_queue(false);
         if !uses_managed_renderer {
+            if let Some((display_size, framebuffer_scale)) = primary_metrics {
+                context.io_mut().set_display_size(display_size);
+                context
+                    .io_mut()
+                    .set_display_framebuffer_scale(framebuffer_scale);
+            }
             let legacy = context
                 .font_atlas()
                 .try_claim_legacy_renderer()
@@ -295,10 +312,27 @@ fn configure_context<T>(
 #[cfg(feature = "render")]
 fn prepare_context(app: &mut App, context_id: ContextId) {
     let uses_managed_renderer = app.get_sub_app(RenderApp).is_some();
+    let primary_metrics = app
+        .world_mut()
+        .query_filtered::<&Window, With<PrimaryWindow>>()
+        .single(app.world())
+        .ok()
+        .map(|window| {
+            (
+                [window.width(), window.height()],
+                [window.scale_factor(), window.scale_factor()],
+            )
+        });
     configure_context(app, context_id, |context| {
         context.io_mut().set_delta_time(1.0 / 60.0);
         context.io_mut().set_config_input_trickle_event_queue(false);
         if !uses_managed_renderer {
+            if let Some((display_size, framebuffer_scale)) = primary_metrics {
+                context.io_mut().set_display_size(display_size);
+                context
+                    .io_mut()
+                    .set_display_framebuffer_scale(framebuffer_scale);
+            }
             let legacy = context
                 .font_atlas()
                 .try_claim_legacy_renderer()
@@ -3417,4 +3451,66 @@ fn capture_decision_remains_stable_for_the_input_batch_that_update_consumes() {
         1,
         "the next PreUpdate must sample the capture state produced by the preceding frame"
     );
+}
+
+#[cfg(all(feature = "multi-viewport", not(target_arch = "wasm32")))]
+#[test]
+fn routed_input_preserves_native_viewport_desktop_metrics_across_resize_and_dpi_events() {
+    let _guard = imgui_context_guard();
+    let (mut app, primary) = app_with_primary_window_and_native_viewports();
+    #[cfg(target_os = "macos")]
+    let expected_initial = ([800.0, 600.0], [2.0, 2.0]);
+    #[cfg(not(target_os = "macos"))]
+    let expected_initial = ([1600.0, 1200.0], [1.0, 1.0]);
+
+    // First update registers the primary window in ImguiViewportBridge (Frame 0).
+    app.update();
+    run_input_systems(&mut app);
+    configure_primary(&mut app, |context| {
+        assert_eq!(context.io().display_size(), expected_initial.0);
+        assert_eq!(context.io().display_framebuffer_scale(), expected_initial.1);
+    });
+    for _ in 0..3 {
+        begin_frame_and_assert(&mut app, |_| {});
+    }
+
+    app.world_mut()
+        .resource_mut::<Messages<WindowResized>>()
+        .write(WindowResized {
+            window: primary,
+            width: 500.0,
+            height: 400.0,
+        });
+    run_input_systems(&mut app);
+    configure_primary(&mut app, |context| {
+        #[cfg(target_os = "macos")]
+        {
+            assert_eq!(context.io().display_size(), [500.0, 400.0]);
+            assert_eq!(context.io().display_framebuffer_scale(), [2.0, 2.0]);
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            assert_eq!(context.io().display_size(), [1000.0, 800.0]);
+            assert_eq!(context.io().display_framebuffer_scale(), [1.0, 1.0]);
+        }
+    });
+
+    app.world_mut()
+        .resource_mut::<Messages<WindowScaleFactorChanged>>()
+        .write(WindowScaleFactorChanged {
+            window: primary,
+            scale_factor: 1.5,
+        });
+    run_input_systems(&mut app);
+    configure_primary(&mut app, |context| {
+        #[cfg(target_os = "macos")]
+        {
+            assert_eq!(context.io().display_framebuffer_scale(), [1.5, 1.5]);
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            assert_eq!(context.io().display_size(), [1600.0, 1200.0]);
+            assert_eq!(context.io().display_framebuffer_scale(), [1.0, 1.0]);
+        }
+    });
 }

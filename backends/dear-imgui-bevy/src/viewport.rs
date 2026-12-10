@@ -76,7 +76,8 @@ pub(crate) use desktop::monitor_from_window;
 use desktop::window_position_desktop;
 #[cfg(all(feature = "multi-viewport", not(target_arch = "wasm32")))]
 pub(crate) use desktop::{
-    desktop_metrics_for_window, desktop_to_window_client_logical,
+    desktop_framebuffer_scale, desktop_metrics_for_window, desktop_size_from_logical,
+    desktop_size_from_physical, desktop_to_window_client_logical,
     monitor_publication_from_snapshot_set, viewport_feedback_from_window,
     window_client_logical_to_desktop,
 };

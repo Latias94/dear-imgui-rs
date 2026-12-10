@@ -36,6 +36,13 @@ impl<'atlas> LegacyFontAtlas<'atlas> {
     ///
     /// This is the complete build entry point for legacy renderers. Managed renderers build and
     /// upload the atlas through texture requests owned by their renderer consumer instead.
+    ///
+    /// When the atlas is still empty, Dear ImGui implicitly loads its default font using the
+    /// current `DisplaySize`, `DisplayFramebufferScale`, and `Style` scaling parameters. Configure
+    /// frame metrics (for example via [`crate::Context::prepare_frame`]) or add an explicit font
+    /// such as [`crate::FontSource::default_vector`] / [`crate::FontSource::default_bitmap`]
+    /// before calling `build()` so Dear ImGui 1.93+'s frame-2 default-font heuristic check sees
+    /// consistent parameters across platforms and DPI settings.
     #[doc(alias = "Build")]
     pub fn build(&self) {
         self.atlas

@@ -1243,12 +1243,12 @@ fn foreign_frame_is_rejected_before_target_faults_or_renderer_state_are_observed
     let control_b = runtime_b.control_for_test();
     control_b.record_fault(GlowViewportError::InvalidViewport);
 
+    context_a.prepare_frame(FramePrepareOptions::new([64.0, 64.0], 1.0 / 60.0));
     context_a
         .font_atlas()
         .try_claim_legacy_renderer()
         .expect("the foreign frame uses headless legacy font rendering")
         .build();
-    context_a.prepare_frame(FramePrepareOptions::new([64.0, 64.0], 1.0 / 60.0));
     let raw_a = context_a.as_raw();
     let rendered_before = unsafe { (*raw_a).FrameCountRendered };
     let frame = context_a.begin_frame();

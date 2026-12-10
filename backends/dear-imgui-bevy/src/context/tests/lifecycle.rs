@@ -1434,12 +1434,12 @@ fn headless_driver_reports_managed_font_atlas_conflicts() {
 }
 
 fn open_test_frame(context: &mut Context) {
+    context.prepare_frame(FramePrepareOptions::new([64.0, 64.0], 1.0 / 60.0));
     context
         .font_atlas()
         .try_claim_legacy_renderer()
         .unwrap()
         .build();
-    context.prepare_frame(FramePrepareOptions::new([64.0, 64.0], 1.0 / 60.0));
     let _ = context.frame();
 }
 

@@ -1342,6 +1342,47 @@ mod source_validation {
             .build();
         ctx.font_atlas().compact_cache();
     }
+
+    #[test]
+    fn default_font_with_explicit_size_stays_consistent_across_frame_two() {
+        let _guard = crate::test_support::imgui_context_guard();
+        for (source, expect_vector) in [
+            (FontSource::default_font_with_size(18.0), true),
+            (
+                FontSource::default_font()
+                    .with_config(FontConfig::default().size_pixels(18.0).name("Default 18px")),
+                true,
+            ),
+            (FontSource::default_font_with_size(13.0), false),
+        ] {
+            for macos_behaviors in [false, true] {
+                let mut ctx = crate::Context::create();
+                ctx.io_mut().set_config_macosx_behaviors(macos_behaviors);
+                ctx.prepare_frame(crate::FramePrepareOptions::new([128.0, 128.0], 1.0 / 60.0));
+                let font_id = ctx.font_atlas().add_font(std::slice::from_ref(&source));
+                ctx.font_atlas()
+                    .try_claim_legacy_renderer()
+                    .expect("legacy renderer font atlas should be available")
+                    .build();
+                let debug_name = font_id.debug_name();
+                if expect_vector {
+                    assert!(
+                        debug_name.contains("ProggyForever") || debug_name.contains("Default 18px"),
+                        "expected vector default font for explicit 18px size, got {debug_name}"
+                    );
+                } else {
+                    assert!(
+                        debug_name.contains("ProggyClean"),
+                        "expected bitmap default font for 13px at 1.0x, got {debug_name}"
+                    );
+                }
+                for _ in 0..4 {
+                    ctx.frame().text("default font heuristic frame check");
+                    drop(ctx.render_legacy());
+                }
+            }
+        }
+    }
 }
 
 mod texture {

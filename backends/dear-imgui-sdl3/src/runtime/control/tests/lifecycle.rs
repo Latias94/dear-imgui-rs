@@ -114,15 +114,15 @@ fn platform_only_shutdown_rejects_an_active_renderer_before_closing_the_frame() 
             Rc::new(ActiveExternalRendererAttachment),
         )
         .unwrap();
+    context.prepare_frame(dear_imgui_rs::FramePrepareOptions::new(
+        [128.0, 128.0],
+        1.0 / 60.0,
+    ));
     context
         .font_atlas()
         .try_claim_legacy_renderer()
         .expect("the attachment lifecycle test uses a headless legacy renderer")
         .build();
-    context.prepare_frame(dear_imgui_rs::FramePrepareOptions::new(
-        [128.0, 128.0],
-        1.0 / 60.0,
-    ));
     context
         .frame()
         .text("platform release must not close this frame");

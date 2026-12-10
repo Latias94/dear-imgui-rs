@@ -1216,6 +1216,10 @@ fn native_owner_hints_still_reject_self_and_live_unregistered_parents() {
 fn create_headless_secondary_viewport(
     context: &mut Context,
 ) -> *mut dear_imgui_rs::sys::ImGuiViewport {
+    context.prepare_frame(dear_imgui_rs::FramePrepareOptions::new(
+        [320.0, 240.0],
+        1.0 / 60.0,
+    ));
     context
         .font_atlas()
         .try_claim_legacy_renderer()

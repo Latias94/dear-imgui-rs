@@ -193,7 +193,7 @@ impl AppWindow {
             let cfg = FontConfig::default()
                 .size_pixels(18.0)
                 .name("Web Default 18px");
-            fonts.add_font(&[FontSource::default_font().with_config(cfg)]);
+            fonts.add_font(&[FontSource::default_vector().with_config(cfg)]);
         }
 
         #[cfg(feature = "cte")]
