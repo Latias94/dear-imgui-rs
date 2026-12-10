@@ -41,9 +41,9 @@ impl TextEditor {
     /// Sets the tab width in columns, in `1..=255` to fit upstream glyph storage.
     pub fn set_tab_size(&mut self, value: usize) -> CteResult<()> {
         validate_tab_size("TextEditor::set_tab_size", "value", value)?;
-        self.with_context("TextEditor::set_tab_size", |raw| unsafe {
+        self.try_with_context("TextEditor::set_tab_size", |raw| unsafe {
             sys::TextEditor_SetTabSize(raw, value)
-        });
+        })?;
         self.invalidate_layout();
         Ok(())
     }
@@ -56,9 +56,9 @@ impl TextEditor {
 
     pub fn set_line_spacing(&mut self, value: f32) -> CteResult<()> {
         validate_finite_f32("TextEditor::set_line_spacing", "value", value)?;
-        self.with_context("TextEditor::set_line_spacing", |raw| unsafe {
+        self.try_with_context("TextEditor::set_line_spacing", |raw| unsafe {
             sys::TextEditor_SetLineSpacing(raw, value)
-        });
+        })?;
         self.invalidate_layout();
         Ok(())
     }
@@ -116,16 +116,6 @@ impl TextEditor {
         })
     }
 
-    #[deprecated(note = "use set_left_margin, which also applies when line numbers are hidden")]
-    pub fn set_line_number_left_margin(&mut self, value: usize) {
-        self.set_left_margin(value);
-    }
-
-    #[deprecated(note = "use left_margin, which also applies when line numbers are hidden")]
-    pub fn line_number_left_margin(&self) -> usize {
-        self.left_margin()
-    }
-
     pub fn set_decoration_left_margin(&mut self, value: usize) {
         self.with_context("TextEditor::set_decoration_left_margin", |raw| unsafe {
             sys::TextEditor_SetDecorationLeftMargin(raw, value)
@@ -177,12 +167,6 @@ impl TextEditor {
         sys::TextEditor_IsReadOnlyEnabled
     );
     bool_property!(
-        set_find_replace_enabled,
-        is_find_replace_enabled,
-        sys::TextEditor_SetFindReplaceEnabled,
-        sys::TextEditor_IsFindReplaceEnabled
-    );
-    bool_property!(
         set_carets_visible,
         are_carets_visible,
         sys::TextEditor_SetCaretsVisible,
@@ -211,6 +195,12 @@ impl TextEditor {
         shows_tabs,
         sys::TextEditor_SetShowTabsEnabled,
         sys::TextEditor_IsShowTabsEnabled
+    );
+    layout_bool_property!(
+        set_short_tabs,
+        uses_short_tabs,
+        sys::TextEditor_SetShortTabsEnabled,
+        sys::TextEditor_IsShortTabsEnabled
     );
     layout_bool_property!(
         set_show_line_numbers,

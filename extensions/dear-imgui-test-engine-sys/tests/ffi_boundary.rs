@@ -226,6 +226,7 @@ fn built_in_suites_register_once_and_expose_their_exact_manifest() {
         );
         const VIEWPORT_TESTS: &[&str] = &[
             "viewport_basic_1",
+            "viewport_merge_into_parent",
             "viewport_translate",
             "viewport_parent_id",
             "viewport_platform_focus",
@@ -236,6 +237,7 @@ fn built_in_suites_register_once_and_expose_their_exact_manifest() {
             "viewport_platform_close_2",
             "viewport_owner_change_1",
             "viewport_owner_change_2",
+            "viewport_owner_change_3",
         ];
         assert_eq!(registered, VIEWPORT_TESTS.len() as i32);
         assert_eq!(
@@ -844,6 +846,20 @@ fn ffi_boundary_is_total_and_preserves_lifecycle_state() {
             sys::ImGuiTestEngineStatus_Success
         );
         assert_eq!(run_test_count, 0);
+        let script_during_terminal_run = create_script();
+        assert_eq!(
+            sys::imgui_test_engine_register_script_test(
+                engine,
+                c"boundary".as_ptr(),
+                c"unconsumed_run".as_ptr(),
+                script_during_terminal_run,
+            ),
+            sys::ImGuiTestEngineStatus_InvalidState
+        );
+        assert_eq!(
+            sys::imgui_test_engine_script_destroy(script_during_terminal_run),
+            sys::ImGuiTestEngineStatus_Success
+        );
         assert_eq!(
             sys::imgui_test_engine_finish_run(engine, no_match_run_id),
             sys::ImGuiTestEngineStatus_Success
@@ -925,8 +941,8 @@ fn ffi_boundary_is_total_and_preserves_lifecycle_state() {
         assert_eq!(counters.EnginesStarted, 1);
         assert_eq!(counters.EnginesStopped, 1);
         assert_eq!(counters.EnginesUnbound, 1);
-        assert_eq!(counters.ScriptsCreated, 5);
-        assert_eq!(counters.ScriptsDestroyed, 5);
+        assert_eq!(counters.ScriptsCreated, 6);
+        assert_eq!(counters.ScriptsDestroyed, 6);
         assert_eq!(counters.ScriptsRegistered, 3);
         assert_eq!(
             sys::imgui_test_engine_test_reset_lifecycle_counters(),

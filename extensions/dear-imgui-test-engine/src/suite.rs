@@ -48,6 +48,7 @@ const UPSTREAM_DOCKING_TESTS: &[&str] = &[
 
 const UPSTREAM_VIEWPORT_TESTS: &[&str] = &[
     "viewport_basic_1",
+    "viewport_merge_into_parent",
     "viewport_translate",
     "viewport_parent_id",
     "viewport_platform_focus",
@@ -58,6 +59,7 @@ const UPSTREAM_VIEWPORT_TESTS: &[&str] = &[
     "viewport_platform_close_2",
     "viewport_owner_change_1",
     "viewport_owner_change_2",
+    "viewport_owner_change_3",
 ];
 
 /// A maintained native Test Engine suite with a pinned registration manifest.

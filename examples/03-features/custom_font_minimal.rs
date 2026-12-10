@@ -18,7 +18,7 @@ struct CustomFontApp {
 impl Application for CustomFontApp {
     fn configure_imgui(&mut self, context: &mut InitContext<'_>) -> Result<(), RunError> {
         let fonts = context.imgui().font_atlas();
-        fonts.add_font(&[FontSource::default_font_with_size(16.0)]);
+        fonts.add_font(&[FontSource::default_vector_with_size(16.0)]);
 
         let roboto = StbTrueTypeFontData::from_slice(ROBOTO_MEDIUM)
             .map_err(|error| RunError::application(ApplicationStage::ConfigureImgui, error))?;

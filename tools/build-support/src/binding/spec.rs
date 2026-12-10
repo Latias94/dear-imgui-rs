@@ -1275,6 +1275,7 @@ const IMPLOT_BLOCKLIST_TYPES: &[&str] = &[
     "ImDrawData",
     "ImGuiStyle",
     "ImGuiKeyModFlags",
+    "tm",
 ];
 const IMPLOT_PROFILE: CrateBindgenProfile = crate_profile(
     CrateBindingLanguage::Cxx17,
@@ -1375,8 +1376,6 @@ const IMNODES_FUNCTIONS: &[&str] = &[
     "LinkDetachWithModifierClick_.*",
     "MultipleSelectModifier_.*",
     "getIOKeyCtrlPtr",
-    "imnodes_getIOKeyShiftPtr",
-    "imnodes_getIOKeyAltPtr",
 ];
 const IMNODES_TYPES: &[&str] = &["ImNodes.*", "ImWchar32"];
 const IMNODES_VARS: &[&str] = &["ImNodes.*"];
@@ -1396,8 +1395,6 @@ const IMNODES_PROFILE: CrateBindgenProfile = crate_profile(
 );
 const IMNODES_SYMBOLS: &[&str] = &[
     "imnodes_EditorContextGetPanning",
-    "imnodes_getIOKeyShiftPtr",
-    "imnodes_getIOKeyAltPtr",
     "imnodes_EditorContextResetToDefault",
     "imnodes_EditorContextGetCurrent",
     "imnodes_EditorContextResetToDefaultIfCurrent",
@@ -1425,7 +1422,11 @@ const CTE_INCLUDES: &[CrateBindingInclude] = &[
         relative_path: "ImGuiColorTextEdit",
     },
 ];
-const CTE_DEFINES: &[&str] = &["IMGUI_USE_WCHAR32", "CIMGUI_DEFINE_ENUMS_AND_STRUCTS"];
+const CTE_DEFINES: &[&str] = &[
+    "IMGUI_USE_WCHAR32",
+    "CIMGUI_DEFINE_ENUMS_AND_STRUCTS",
+    "ENABLE_AUTOCOMPLETE_WRAPPERS",
+];
 const CTE_FUNCTIONS: &[&str] = &[
     "TextEditor_.*",
     "TextDiff_.*",
@@ -1434,6 +1435,10 @@ const CTE_FUNCTIONS: &[&str] = &[
     "VisPos_.*",
     "Glyph_.*",
     "Iterator_.*",
+    "Change_.*",
+    "Changes_.*",
+    "KeyMapping_.*",
+    "KeyMappings_.*",
     "AutoCompleteConfig_.*",
     "AutoCompleteState_.*",
     "Palette_.*",
@@ -1445,7 +1450,7 @@ const CTE_FUNCTIONS: &[&str] = &[
     "dear_imgui_cte_.*",
 ];
 const CTE_TYPES: &[&str] = &[
-    "(TextEditor|TextDiff|DocPos.*|DocSelection.*|VisPos.*|Glyph|Iterator|Language|Palette|TrieAutoComplete|CodePoint|Change|Decorator|CustomCaret|CustomLineNumber|PopupData|AutoComplete.*|LineBreakConfig|Color|BreakOption|Scroll|SquiggleStyle)",
+    "(TextEditor|TextEditor_c|TextDiff|DocPos.*|DocSelection.*|VisPos.*|Glyph|Iterator|Language|Palette|TrieAutoComplete|CodePoint|Change|Changes|Decorator|CustomCaret|CustomLineNumber|PopupData|KeyMapping|KeyMappings|Function|AutoComplete.*|LineBreakConfig|Color|BreakOption|Scroll|SquiggleStyle)",
     "DearImGuiCte.*",
 ];
 const CTE_BLOCKLIST_TYPES: &[&str] = &[
@@ -1455,6 +1460,7 @@ const CTE_BLOCKLIST_TYPES: &[&str] = &[
     "ImDrawList",
     "ImGuiContext",
     "ImGuiChildFlags",
+    "ImGuiInputFlags",
     "ImGuiWindowFlags",
     "ImGuiKeyChord",
     "ImTextureID",
@@ -1504,8 +1510,17 @@ const CTE_SYMBOLS: &[&str] = &[
     "TextEditor_GetLeftMargin",
     "TextEditor_SetSmoothScrollingEnabled",
     "TextEditor_IsSmoothScrollingEnabled",
-    "AutoCompleteConfig_SetTriggerCharacters",
-    "AutoCompleteConfig_SetWordCharacters",
+    "TextEditor_SetShortTabsEnabled",
+    "TextEditor_IsShortTabsEnabled",
+    "TextEditor_SetKeyMappings",
+    "TextEditor_ResetKeyMappings",
+    "TextEditor_GetKeyMappings",
+    "TextEditor_GetColor",
+    "TextEditor_SetLanguageChangedCallback",
+    "TextDiff_SetShortTabsEnabled",
+    "TextDiff_IsShortTabsEnabled",
+    "AutoCompleteConfig_SetTriggerCodePoints",
+    "AutoCompleteConfig_SetExtraWordCodePoints",
     "AutoCompleteState_GetReplacementStart",
     "AutoCompleteState_SetReplacementStart",
     "AutoCompleteState_GetReplacementEnd",
@@ -1524,6 +1539,7 @@ const CTE_SYMBOLS: &[&str] = &[
     "dear_imgui_cte_text_editor_set_change_callback",
     "dear_imgui_cte_text_editor_reset_autocomplete",
     "dear_imgui_cte_text_editor_clear_callbacks",
+    "dear_imgui_cte_text_editor_cancel_transaction_aggregation",
     "dear_imgui_cte_set_change_callback",
     "dear_imgui_cte_set_transaction_callback",
     "dear_imgui_cte_set_insert_callback",
@@ -1535,6 +1551,11 @@ const CTE_SYMBOLS: &[&str] = &[
     "dear_imgui_cte_set_text_context_callback",
     "dear_imgui_cte_set_text_hover_callback",
     "dear_imgui_cte_set_language_change_callback",
+    "dear_imgui_cte_set_custom_function_callback",
+    "dear_imgui_cte_key_mappings_create_empty",
+    "dear_imgui_cte_key_mappings_create_default",
+    "dear_imgui_cte_key_mappings_clone_from_editor",
+    "dear_imgui_cte_key_mappings_destroy",
     "dear_imgui_cte_iterate_identifiers",
     "dear_imgui_cte_filter_selections",
     "dear_imgui_cte_filter_lines",

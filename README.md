@@ -31,7 +31,7 @@
 ## What’s in this repo
 
 - Core
-  - `dear-imgui-sys` — low-level FFI via cimgui (docking branch), with pregenerated bindings for Dear ImGui v1.93.1 WIP
+  - `dear-imgui-sys` — low-level FFI via cimgui (docking branch), with pregenerated bindings for Dear ImGui v1.93.1
   - `dear-imgui-rs` — safe, idiomatic Rust API (RAII + builder style similar to imgui-rs)
   - Backends: `dear-imgui-wgpu`, `dear-imgui-glow`, `dear-imgui-ash`, `dear-imgui-winit`, `dear-imgui-sdl3`, `dear-imgui-bevy`
     - `dear-imgui-bevy` is an experimental Bevy-native backend on Bevy `0.20.1`, with docking,
@@ -89,7 +89,7 @@ The README focuses on current supported usage. For source-breaking migrations be
 read `CHANGELOG.md`; for release-train, dependency, MSRV, and backend compatibility baselines, see
 `docs/COMPATIBILITY.md`.
 
-Version `0.23` scopes plotting and node submission to their host window, updates the SDL3 backend to `sdl3` 0.22.1, and changes how renderers hand off textures. Upgrade the workspace crates together. See the [0.23 migration notes](docs/COMPATIBILITY.md#023-release-train).
+Version `0.24` aligns with official Dear ImGui v1.93.1, raises the workspace MSRV to Rust 1.97.1, consolidates WGPU on 30, introduces `dear-imgui-backend-support`, and simplifies multi-context, stack-layout, and core error APIs. Upgrade all 30 workspace crates together and see the [0.24 migration guide](docs/MIGRATING_0_24.md) and [0.24 compatibility matrix](docs/COMPATIBILITY.md#024-release-train).
 
 The safe API intentionally encodes Dear ImGui FFI invariants in Rust types. Source breaks are
 accepted when the previous safe wrapper shape could preserve stale handles, unchecked sizes,
@@ -173,34 +173,26 @@ under `examples/ci/` are release evidence and are intentionally excluded from th
 
 ## Installation
 
-The examples use the `0.23` release train and require Rust 1.95 or newer. Use the same release train for every workspace crate, or the same revision for Git dependencies. See the [0.22 README](https://github.com/Latias94/dear-imgui-rs/blob/v0.22.0/README.md) for applications staying on that version. Applications upgrading from 0.20 or earlier also need the [Dear ImGui 1.93](docs/IMGUI_193_MIGRATION.md) and [editor backend](docs/EDITOR_BACKEND_MIGRATION.md) migration guides.
+The examples use the `0.24` release train and require Rust 1.97.1 or newer. Use the same release train for every workspace crate, or the same revision for Git dependencies. See the [0.23 README](https://github.com/Latias94/dear-imgui-rs/blob/v0.23.0/README.md) for applications staying on that version and the [0.24 migration guide](docs/MIGRATING_0_24.md) when upgrading from 0.23. Applications upgrading from 0.20 or earlier also need the [Dear ImGui 1.93](docs/IMGUI_193_MIGRATION.md) and [editor backend](docs/EDITOR_BACKEND_MIGRATION.md) migration guides.
 
 ### Core + Backends
 
 ```toml
 [dependencies]
-dear-imgui-rs = "0.23"
+dear-imgui-rs = "0.24"
 # Choose a backend + platform integration
-dear-imgui-wgpu = "0.23"  # or dear-imgui-glow / dear-imgui-ash
-dear-imgui-winit = "0.23" # or dear-imgui-sdl3
+dear-imgui-wgpu = "0.24"  # or dear-imgui-glow / dear-imgui-ash
+dear-imgui-winit = "0.24" # or dear-imgui-sdl3
 ```
 
-`dear-imgui-wgpu` 0.23 defaults to WGPU 30. WGPU 29, 28, and 27 remain available as separate, mutually exclusive compatibility features:
-
-```toml
-[dependencies]
-dear-imgui-rs = "0.23"
-dear-imgui-wgpu = { version = "0.23", default-features = false, features = ["wgpu-29"] }
-dear-imgui-winit = "0.23"
-```
-
-Replace `wgpu-29` with `wgpu-28` or `wgpu-27` when integrating an older WGPU application.
+The `0.24` release train uses WGPU 30 for every renderer configuration. See the
+[0.23 compatibility matrix](docs/COMPATIBILITY.md#023-release-train) for older release options.
 
 ### Application Runtime (Recommended for Quick Start)
 
 ```toml
 [dependencies]
-dear-app = "0.23" # State-owning Winit + WGPU runtime with docking support
+dear-app = "0.24" # State-owning Winit + WGPU runtime with docking support
 ```
 
 ### Apple Platform Examples
@@ -249,7 +241,7 @@ Example: low-level Android route without a dedicated Android convenience crate:
 
 ```toml
 [dependencies]
-dear-imgui-sys = { version = "0.23", features = ["backend-shim-android", "backend-shim-opengl3"] }
+dear-imgui-sys = { version = "0.24", features = ["backend-shim-android", "backend-shim-opengl3"] }
 ```
 
 Recommended ownership split:
@@ -281,31 +273,31 @@ assembly.
 ```toml
 [dependencies]
 # Plotting
-dear-implot = "0.23"   # 2D plotting
-dear-implot3d = "0.23" # 3D plotting
+dear-implot = "0.24"   # 2D plotting
+dear-implot3d = "0.24" # 3D plotting
 
 # 3D Gizmos
-dear-imguizmo = "0.23"      # Standard 3D gizmo + GraphEditor
-dear-imguizmo-quat = "0.23" # Quaternion-based gizmo
+dear-imguizmo = "0.24"      # Standard 3D gizmo + GraphEditor
+dear-imguizmo-quat = "0.24" # Quaternion-based gizmo
 
 # Node Editor
-dear-imnodes = "0.23"
-dear-node-editor = "0.23" # native-only; add feature "blueprints" for stack layout
+dear-imnodes = "0.24"
+dear-node-editor = "0.24" # native-only; add feature "blueprints" for stack layout
 
 # Code editor, text diff, autocomplete, and diagnostics
-dear-imgui-cte = "0.23"
+dear-imgui-cte = "0.24"
 
 # Test automation
-dear-imgui-test-engine = "0.23"
+dear-imgui-test-engine = "0.24"
 
 # File Browser
-dear-file-browser = "0.23" # Native dialogs + ImGui file browser
+dear-file-browser = "0.24" # Native dialogs + ImGui file browser
 
 # Reflection-based UI helpers
-dear-imgui-reflect = "0.23"
+dear-imgui-reflect = "0.24"
 ```
 
-`dear-imgui-cte` is a Preview crate in the `0.23` train. Use it from
+`dear-imgui-cte` is a Preview crate in the `0.24` train. Use it from
 the same release train as `dear-imgui-rs` and `dear-imgui-cte-sys`; mixing
 different train versions across the safe and sys crates is unsupported.
 
@@ -362,13 +354,13 @@ Test engine hooks (important):
 Common env-var shapes used by `-sys` crates (consult each crate README for its exact contract):
 - `<CRATE>_SYS_BUILD_MODE` — `auto` (default), `source`, `prebuilt` (no core/extension source fallback), or `bindings-only`; see the [native build policy](dear-imgui-sys/README.md#native-build-policy). Supported by the core and prebuilt-capable extension sys crates, not the source-only Test Engine.
 - `<CRATE>_SYS_LIB_DIR` — explicit matching artifact directory, not a generic system-library search path; core `IMGUI_SYS_LIB_DIR` also requires the strict matching `manifest.txt` in that directory or its parent artifact root
-- `<CRATE>_SYS_PREBUILT_URL` — explicit URL or local artifact path; for core use a packaged archive rather than a bare `.a/.lib` (HTTP(S) and `.tar.gz` extraction require feature `prebuilt`)
+- `<CRATE>_SYS_PREBUILT_URL` — explicit HTTPS archive URL or local artifact path (`prebuilt` enables remote downloads and archive extraction). Remote archives require a matching `SHA256SUMS` entry in the same release directory. Use `DEAR_IMGUI_SHA256SUMS` to select a local checksum manifest.
 - `<CRATE>_SYS_USE_PREBUILT=1` — allow auto download from GitHub Releases (requires feature `prebuilt`)
 - `<CRATE>_SYS_PACKAGE_DIR` — local dir with `.tar.gz` packages
-- `<CRATE>_SYS_CACHE_DIR` — cache root for downloads/extraction
+- `<CRATE>_SYS_CACHE_DIR` — crate-specific cache root for downloads and extraction. Without it, the crate uses `DEAR_IMGUI_CACHE_DIR` or Cargo's `OUT_DIR`.
 - `<CRATE>_SYS_SKIP_CC` — legacy bindings-only without artifact intent; with an explicit artifact or feature `prebuilt`, require a compatible prebuilt
 - `<CRATE>_SYS_FORCE_BUILD` — force source build
-- `CARGO_NET_OFFLINE=true` — forbid network; use only local packages or repo prebuilt
+- `CARGO_NET_OFFLINE=true` — forbid network access and use local packages or cached archives with a matching checksum manifest.
 
 FreeType: enable once anywhere. Turning on `freetype` in `dear-implot`, `dear-imnodes`, `dear-node-editor`, `dear-imguizmo`, `dear-imguizmo-quat`, or `dear-imgui-test-engine` propagates to `dear-imgui-sys`. Source builds probe `pkg-config freetype2` first and then vcpkg's `freetype` port; if neither is available, the build fails instead of silently disabling FreeType. When using a prebuilt `dear-imgui-sys` with freetype, ensure the package manifest includes `features=freetype` (our packager writes this).
 
@@ -382,46 +374,47 @@ Quick examples (enable auto prebuilt download):
 
 ## Compatibility
 
-Version `0.23.0` pairs Dear ImGui 1.93.1 WIP with the extension revisions listed in the [native source matrix](docs/COMPATIBILITY.md#native-sources-in-023). Development uses Rust 1.100.0. The core requires Rust 1.95 and the Bevy backend requires Rust 1.97.1.
+Version `0.24.0` pairs official Dear ImGui v1.93.1 with the extension revisions listed in the [native source matrix](docs/COMPATIBILITY.md#native-sources-in-024). All 30 publishable crates require Rust 1.97.1; development uses Rust 1.100.0. See the [0.24 migration guide](docs/MIGRATING_0_24.md).
 
 Core
 
 | Crate           | Version | Notes                                     |
 |-----------------|---------|-------------------------------------------|
-| dear-imgui-rs   | 0.23.0 | Safe Rust API over dear-imgui-sys     |
-| dear-imgui-sys  | 0.23.0 | Dear ImGui v1.93.1 WIP docking via cimgui |
+| dear-imgui-rs   | 0.24.0 | Safe Rust API over dear-imgui-sys     |
+| dear-imgui-sys  | 0.24.0 | Dear ImGui v1.93.1 docking via cimgui |
 
 Backends
 
-| Crate            | Version | External deps     | Notes                          |
-|------------------|---------|-------------------|--------------------------------|
-| dear-imgui-wgpu  | 0.23.0 | wgpu = 30/29/28/27 | WebGPU renderer; WGPU 30 default, native Winit/SDL3 multi-viewport, browser single-window |
-| dear-imgui-glow  | 0.23.0 | glow = 0.18       | OpenGL renderer (winit/glutin) |
-| dear-imgui-ash   | 0.23.0 | ash = 0.38        | Native Vulkan renderer with Winit/SDL3 multi-viewport adapters |
-| dear-imgui-winit | 0.23.0 | winit = 0.30.13   | Winit platform backend         |
-| dear-imgui-sdl3  | 0.23.0 | sdl3 = 0.22.1     | SDL3 platform backend with optional official OpenGL3, SDLRenderer3, and SDLGPU3 renderers |
-| dear-imgui-bevy  | 0.23.0 | Bevy = 0.20.1     | Experimental Bevy-native backend with docking, texture interop, and native multi-viewport |
+| Crate                      | Version | External deps     | Notes                          |
+|----------------------------|---------|-------------------|--------------------------------|
+| dear-imgui-backend-support | 0.24.0 | —                 | Shared clip-rect, texture, color, and callback support for renderers |
+| dear-imgui-wgpu            | 0.24.0 | wgpu = 30         | WebGPU renderer; native Winit/SDL3 multi-viewport, browser single-window |
+| dear-imgui-glow            | 0.24.0 | glow = 0.18       | OpenGL renderer (winit/glutin) |
+| dear-imgui-ash             | 0.24.0 | ash = 0.38        | Native Vulkan renderer with Winit/SDL3 multi-viewport adapters |
+| dear-imgui-winit           | 0.24.0 | winit = 0.30.13   | Winit platform backend         |
+| dear-imgui-sdl3            | 0.24.0 | sdl3 = 0.22.1     | SDL3 platform backend with optional official OpenGL3, SDLRenderer3, and SDLGPU3 renderers |
+| dear-imgui-bevy            | 0.24.0 | Bevy = 0.20.1     | Experimental Bevy-native backend with docking, texture interop, and native multi-viewport |
 
 Application Runtime
 
 | Crate     | Version | Requires dear-imgui-rs | Notes                                            |
 |-----------|---------|------------------------|--------------------------------------------------|
-| dear-app  | 0.23.0 | 0.23.0       | Generation-aware Winit + WGPU application runtime |
+| dear-app  | 0.24.0 | 0.24.0       | Generation-aware Winit + WGPU application runtime |
 
 Extensions
 
 | Crate               | Version | Requires dear-imgui-rs | Sys crate                   | Notes                                  |
 |---------------------|---------|------------------------|-----------------------------|----------------------------------------|
-| dear-implot         | 0.23.0 | 0.23.0 | dear-implot-sys 0.23.0 | 2D plotting                         |
-| dear-imnodes        | 0.23.0 | 0.23.0 | dear-imnodes-sys 0.23.0 | WASM-capable node editor            |
-| dear-node-editor    | 0.23.0 | 0.23.0 | dear-node-editor-sys 0.23.0 | Native imgui-node-editor; optional blueprints profile |
-| dear-imguizmo       | 0.23.0 | 0.23.0 | dear-imguizmo-sys 0.23.0 | 3D gizmo + GraphEditor              |
-| dear-file-browser   | 0.23.0 | 0.23.0 | —                              | State-owned ImGui UI + native dialog backends |
-| dear-implot3d       | 0.23.0 | 0.23.0 | dear-implot3d-sys 0.23.0 | 3D plotting                       |
-| dear-imguizmo-quat  | 0.23.0 | 0.23.0 | dear-imguizmo-quat-sys 0.23.0 | Quaternion gizmo              |
-| dear-imgui-cte      | 0.23.0 | 0.23.0 | dear-imgui-cte-sys 0.23.0 | Preview ImGuiColorTextEdit editor, diff, autocomplete, and diagnostics |
-| dear-imgui-test-engine | 0.23.0 | 0.23.0 | dear-imgui-test-engine-sys 0.23.0 | UI automation and test runner |
-| dear-imgui-reflect  | 0.23.0 | 0.23.0 | —                              | Session-owned reflection UI              |
+| dear-implot         | 0.24.0 | 0.24.0 | dear-implot-sys 0.24.0 | 2D plotting                         |
+| dear-imnodes        | 0.24.0 | 0.24.0 | dear-imnodes-sys 0.24.0 | WASM-capable node editor            |
+| dear-node-editor    | 0.24.0 | 0.24.0 | dear-node-editor-sys 0.24.0 | Native imgui-node-editor; optional blueprints profile |
+| dear-imguizmo       | 0.24.0 | 0.24.0 | dear-imguizmo-sys 0.24.0 | 3D gizmo + GraphEditor              |
+| dear-file-browser   | 0.24.0 | 0.24.0 | —                              | State-owned ImGui UI + native dialog backends |
+| dear-implot3d       | 0.24.0 | 0.24.0 | dear-implot3d-sys 0.24.0 | 3D plotting                       |
+| dear-imguizmo-quat  | 0.24.0 | 0.24.0 | dear-imguizmo-quat-sys 0.24.0 | Quaternion gizmo              |
+| dear-imgui-cte      | 0.24.0 | 0.24.0 | dear-imgui-cte-sys 0.24.0 | Preview ImGuiColorTextEdit editor, diff, autocomplete, and diagnostics |
+| dear-imgui-test-engine | 0.24.0 | 0.24.0 | dear-imgui-test-engine-sys 0.24.0 | UI automation and test runner |
+| dear-imgui-reflect  | 0.24.0 | 0.24.0 | —                              | Session-owned reflection UI              |
 
 The SDL3 backend uses SDL 3.4.20. For earlier release trains and backend requirements, see the [compatibility matrix](docs/COMPATIBILITY.md).
 
@@ -456,7 +449,7 @@ Maintenance rules
 
 ## Version & FFI
 
-- FFI layer is generated from the cimgui `docking_inter` branch matching Dear ImGui v1.93.1 WIP.
+- FFI layer is generated from the cimgui `docking_inter` branch matching Dear ImGui v1.93.1.
 - Core cimgui calls cross a C ABI boundary, but callback-bearing `ImGuiPlatformIO` fields still have C++ compiler ABI-sensitive signatures. The repository-owned aggregate callback shims translate the seven `ImVec2`/`ImVec4` by-value slots to pointer/out-parameter C callbacks and are exercised on MSVC `/MD` and `/MT`.
 - Checked-in bindings are target profiles, not one universal header snapshot: Windows 64-bit, supported non-Windows native targets, and the fixed browser import ABI each have a separate reproducible artifact.
 - `BINDING_VERSION` is the Rust binding crate release version. It is the direct replacement for the old `IMGUI_VERSION` constant; use `igGetVersion()` to inspect the linked Dear ImGui runtime.
@@ -466,7 +459,7 @@ Maintenance rules
 
 ```text
 dear-imgui-rs/         # Safe Rust bindings (renamed from dear-imgui)
-dear-imgui-sys/        # cimgui FFI (docking; ImGui v1.93.1 WIP)
+dear-imgui-sys/        # cimgui FFI (docking; ImGui v1.93.1)
 backends/
   dear-imgui-wgpu/     # WGPU renderer
   dear-imgui-glow/     # OpenGL renderer

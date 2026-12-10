@@ -54,7 +54,7 @@ fn configure_fonts(
     let roboto = StbTrueTypeFontData::from_slice(ROBOTO_MEDIUM)?;
     let roboto_medium = contexts.configure(primary, move |context| {
         let atlas = context.font_atlas();
-        atlas.add_font(&[FontSource::default_font_with_size(16.0)]);
+        atlas.add_font(&[FontSource::default_vector_with_size(16.0)]);
 
         let source = FontSource::stb_truetype_with_size(roboto, 20.0);
         atlas.add_font(&[source])

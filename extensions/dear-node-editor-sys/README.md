@@ -8,6 +8,13 @@ raw upstream C wrapper. This keeps C++ ID helper objects out of the Rust API and
 lets the high-level crate expose `NodeId`, `PinId`, and `LinkId` as plain
 pointer-sized newtypes.
 
+The native shim contains C++ exceptions at the `dne_*` boundary. Creation
+returns null on failure. Queries with no current editor return neutral values.
+An exception during a native scope transition terminates the process rather
+than letting the caller proceed with an unbalanced canvas or style stack.
+Callers still own native phase ordering and pointer validity. A settings load
+uses a size query and a matching copy for the same editor or node.
+
 ## Upstream Sources
 
 This crate vendors:
@@ -38,7 +45,7 @@ shim; they are not official Dear ImGui APIs.
   feature profile. In automatic mode, `build-from-source` forces source compilation even when `prebuilt` is also enabled; explicit prebuilt and bindings-only modes reject source-only requirements.
 - `wasm32` is intentionally unsupported in the first integration phase.
 
-Use Rust 1.95 or newer and pair this crate with the `0.23` core. Rebuild custom archives with the [0.23 native sources](../README.md). For build settings carried forward from 0.21, see the [0.22 native build policy migration](../../docs/COMPATIBILITY.md#0220-native-build-policy).
+Use Rust 1.97.1 or newer and pair this crate with the `0.24` core. Rebuild custom archives with the [0.24 native sources](../README.md). For build settings carried forward from 0.21, see the [0.22 native build policy migration](../../docs/COMPATIBILITY.md#0220-native-build-policy).
 
 ## WebAssembly Scope
 

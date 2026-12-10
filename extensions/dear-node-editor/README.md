@@ -43,13 +43,13 @@ layout compatibility notice.
 
 ## Compatibility
 
-Use Rust 1.95 or newer and keep all `dear-*` dependencies on the `0.23` release train. See the [0.23 migration notes](../../docs/COMPATIBILITY.md#023-release-train).
+Use Rust 1.97.1 or newer and keep all `dear-*` dependencies on the `0.24` release train. See the [0.24 migration notes](../../docs/COMPATIBILITY.md#024-release-train).
 
 | Item                 | Version |
 |----------------------|---------|
-| Crate                | 0.23.0  |
-| dear-imgui-rs        | 0.23.0  |
-| dear-node-editor-sys | 0.23.0  |
+| Crate                | 0.24.0  |
+| dear-imgui-rs        | 0.24.0  |
+| dear-node-editor-sys | 0.24.0  |
 
 ## Quick Start
 
@@ -128,6 +128,10 @@ The corresponding scoped and manual entry points are:
 `with_create` supplies a `CreateCandidate` and a response handle. Match on the
 candidate and use the response to accept or reject it. The initial color and
 thickness style the preview, and the styled response methods can override them.
+
+`group_hint` lends a mutable hint token. Drop its foreground draw-list
+wrapper before requesting the background wrapper, or vice versa. These calls
+select different channels of the same native draw list.
 
 Run the repository examples:
 

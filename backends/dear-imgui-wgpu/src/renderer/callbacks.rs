@@ -71,13 +71,13 @@ mod tests {
     #[test]
     fn standard_draw_callbacks_classify_as_three_distinct_commands() {
         let mut context = Context::create();
+        context.io_mut().set_display_size([128.0, 128.0]);
+        context.io_mut().set_delta_time(1.0 / 60.0);
         context
             .font_atlas()
             .try_claim_legacy_renderer()
             .expect("the callback classification test uses legacy rendering")
             .build();
-        context.io_mut().set_display_size([128.0, 128.0]);
-        context.io_mut().set_delta_time(1.0 / 60.0);
         let platform_io = context.platform_io_mut();
         unsafe {
             platform_io

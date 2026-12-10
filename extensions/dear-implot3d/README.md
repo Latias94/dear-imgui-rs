@@ -20,13 +20,13 @@ the ergonomics of `dear-implot`.
 
 ## Compatibility
 
-Use Rust 1.95 or newer and keep all `dear-*` dependencies on the `0.23` release train. See the [0.23 migration notes](../../docs/COMPATIBILITY.md#023-release-train).
+Use Rust 1.97.1 or newer and keep all `dear-*` dependencies on the `0.24` release train. See the [0.24 migration notes](../../docs/COMPATIBILITY.md#024-release-train).
 
 | Item               | Version |
 |--------------------|---------|
-| Crate              | 0.23.0  |
-| dear-imgui-rs      | 0.23.0  |
-| dear-implot3d-sys  | 0.23.0  |
+| Crate              | 0.24.0  |
+| dear-imgui-rs      | 0.24.0  |
+| dear-implot3d-sys  | 0.24.0  |
 
 ### WASM (WebAssembly) support
 
@@ -34,8 +34,8 @@ For the experimental `wasm32-unknown-unknown` target, enable `wasm` on both dire
 
 ```toml
 [dependencies]
-dear-imgui-rs = { version = "0.23", features = ["wasm"] }
-dear-implot3d = { version = "0.23", features = ["wasm"] }
+dear-imgui-rs = { version = "0.24", features = ["wasm"] }
+dear-implot3d = { version = "0.24", features = ["wasm"] }
 ```
 
 From the matching workspace checkout, build the demo and its `imgui-sys-v1` provider with the checked-in bindings.
@@ -46,7 +46,7 @@ cargo run -p xtask -- build-cimgui-provider
 python -m http.server -d target/web-demo 8080
 ```
 
-The 0.23 browser application uses `WasmProviderAllocator` and imports the provider's memory and function table. Rebuild and deploy both modules together when upgrading from 0.22. See the [tool versions and local demo](../../docs/WASM.md#local-demo) and [application setup](../../docs/WASM.md#runtime-model).
+The 0.24 browser application uses `WasmProviderAllocator` and imports the provider's memory and function table. Rebuild and deploy both modules together when upgrading from 0.22. See the [tool versions and local demo](../../docs/WASM.md#local-demo) and [application setup](../../docs/WASM.md#runtime-model).
 
 ## Features
 
@@ -69,7 +69,7 @@ use dear_imgui_rs::Ui;
 use dear_implot3d::*;
 
 fn draw(ui: &Ui, context: &Plot3DContext) {
-    let plot_ui = context.get_plot_ui(ui);
+    let plot_ui = ui.implot3d(context);
     plot_ui.begin_plot("3D Demo").size([600.0, 400.0]).build_with_setup(
         |setup| {
             setup.setup_axes("X", "Y", "Z", Axis3DFlags::NONE, Axis3DFlags::NONE, Axis3DFlags::NONE);
@@ -88,6 +88,15 @@ Use `.build(|plot| { ... })` for a plot with default axes. With `.build_with_set
 closure receives `&Plot3DSetup` and the second receives `&Plot3DScope`. Submit each `Plot3D`
 item with `.plot(plot)` or `.try_plot(plot)`. Both builders return `None` when the plot is skipped.
 The builder ends each open plot in its original window and table cell, including on unwind.
+
+Axis limits must have a finite span and increasing endpoints. To draw a base-10 logarithmic
+axis, use `setup.setup_axis_log_limits(Axis3D::X, 1.0, 100.0)` in the setup closure. This fixes
+the axis limits for that submission. Custom ticks and limit constraints on that axis must also
+be positive.
+
+Strings containing NUL are rejected rather than truncated or replaced. A plot with an invalid
+title returns `None`, and built-in item `try_plot` methods report `Plot3DError::StringConversion`.
+Convenience drawing and setup methods without a return value skip the invalid operation.
 
 ## Examples
 

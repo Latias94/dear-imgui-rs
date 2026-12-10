@@ -19,13 +19,13 @@ For native source builds and matching prebuilt archives, see the [sys crate buil
 
 ## Compatibility
 
-Use Rust 1.95 or newer and keep all `dear-*` dependencies on the `0.23` release train. See the [0.23 migration notes](../../docs/COMPATIBILITY.md#023-release-train).
+Use Rust 1.97.1 or newer and keep all `dear-*` dependencies on the `0.24` release train. See the [0.24 migration notes](../../docs/COMPATIBILITY.md#024-release-train).
 
 | Item              | Version |
 |-------------------|---------|
-| Crate             | 0.23.0  |
-| dear-imgui-rs     | 0.23.0  |
-| dear-implot-sys   | 0.23.0  |
+| Crate             | 0.24.0  |
+| dear-imgui-rs     | 0.24.0  |
+| dear-implot-sys   | 0.24.0  |
 
 ### WASM (WebAssembly) support
 
@@ -33,8 +33,8 @@ For the experimental `wasm32-unknown-unknown` target, enable `wasm` on both dire
 
 ```toml
 [dependencies]
-dear-imgui-rs = { version = "0.23", features = ["wasm"] }
-dear-implot = { version = "0.23", features = ["wasm"] }
+dear-imgui-rs = { version = "0.24", features = ["wasm"] }
+dear-implot = { version = "0.24", features = ["wasm"] }
 ```
 
 From the matching workspace checkout, build the demo and its `imgui-sys-v1` provider with the checked-in bindings.
@@ -45,7 +45,7 @@ cargo run -p xtask -- build-cimgui-provider
 python -m http.server -d target/web-demo 8080
 ```
 
-The 0.23 browser application uses `WasmProviderAllocator` and imports the provider's memory and function table. Rebuild and deploy both modules together when upgrading from 0.22. See the [tool versions and local demo](../../docs/WASM.md#local-demo) and [application setup](../../docs/WASM.md#runtime-model).
+The 0.24 browser application uses `WasmProviderAllocator` and imports the provider's memory and function table. Rebuild and deploy both modules together when upgrading from 0.22. See the [tool versions and local demo](../../docs/WASM.md#local-demo) and [application setup](../../docs/WASM.md#runtime-model).
 
 ## Integration Quickstart
 
@@ -55,8 +55,8 @@ Use compatible stable requirements:
 
 ```toml
 [dependencies]
-dear-imgui-rs = "0.23"
-dear-implot = "0.23"
+dear-imgui-rs = "0.24"
+dear-implot = "0.24"
 ```
 
 ```rust
@@ -106,12 +106,34 @@ passes a configured `PlotScope`. Use `with_plot_clip_rect` for clipped drawing
 and `LegendManager::with_popup` for a legend entry's ImGui controls. Context
 styles also use closures, such as `plot_ui.with_colormap(map, || { ... })`.
 
-Set next-plot limits on `PlotUi` before opening a plot. For live writeback,
-`PlotSetup::setup_axis_links` requires stable, distinct values until the plot
-ends, including unwinding. The wrapper clears the cached pointers after
-native writeback. `PlotUi::set_next_axis_links` also requires the values to
-survive while the links are pending. Clear pending links explicitly if the
-plot that would consume them is skipped. Both link methods are `unsafe`.
+Set next-plot limits on `PlotUi` before opening a plot. Use
+`PlotSetup::setup_axis_links` inside `with_plot_setup` to share a range between
+plots. Create the `Cell<f64>` values outside the setup closure so they live
+until the plot ends, including on unwind. ImPlot does not borrow these cells
+directly. Setup reads their values and the wrapper writes back the final valid
+limits after `EndPlot`. Non-finite values are ignored. An invalid range leaves
+the current limits unchanged.
+
+```rust,no_run
+use dear_implot::{Axis, PlotUi};
+use std::cell::Cell;
+
+fn draw_linked_plots(plots: &PlotUi<'_>) {
+    let min = Cell::new(0.0);
+    let max = Cell::new(1.0);
+    for title in ["First", "Second"] {
+        plots.with_plot_setup(
+            title,
+            [240.0, 180.0],
+            |setup| setup.setup_axis_links(Axis::X1, Some(&min), Some(&max)),
+            |plot| plot.plot_line("series", &[0.0, 1.0], &[0.0, 1.0]),
+        );
+    }
+}
+```
+
+Axis limits must be increasing and have a finite width. Use
+`AxisFlags::INVERT` to reverse the display direction.
 
 ### Validated numeric formats
 
@@ -150,8 +172,8 @@ Add to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-dear-imgui-rs = "0.23"
-dear-implot = "0.23"
+dear-imgui-rs = "0.24"
+dear-implot = "0.24"
 ```
 
 Basic usage:
@@ -439,7 +461,7 @@ cargo run -p dear-imgui-examples --bin implot_showcase --features implot
 
 This crate requires:
 
-- Rust 1.95 or later (the workspace minimum).
+- Rust 1.97.1 or later (the workspace minimum).
 - A C++17 compiler for default native source builds.
 - Initialized recursive submodules when building from a Git checkout.
 

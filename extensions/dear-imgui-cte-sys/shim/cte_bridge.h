@@ -62,6 +62,9 @@ typedef DearImGuiCteStatus (*DearImGuiCteFilterCallback)(
 typedef void (*DearImGuiCteAutocompleteCallback)(
     void* userdata,
     DearImGuiCteAutocompleteState* state);
+typedef void (*DearImGuiCteCustomFunctionCallback)(
+    void* userdata,
+    ImGuiKeyChord keychord);
 
 /* Bridge-owned editor functions require pointers returned by dear_imgui_cte_text_editor_create. */
 CIMGUI_API TextEditor*
@@ -76,6 +79,8 @@ CIMGUI_API DearImGuiCteStatus dear_imgui_cte_text_editor_set_change_callback(
 CIMGUI_API DearImGuiCteStatus dear_imgui_cte_text_editor_reset_autocomplete(
     TextEditor* editor) DEAR_IMGUI_CTE_NOEXCEPT;
 CIMGUI_API DearImGuiCteStatus dear_imgui_cte_text_editor_clear_callbacks(
+    TextEditor* editor) DEAR_IMGUI_CTE_NOEXCEPT;
+CIMGUI_API DearImGuiCteStatus dear_imgui_cte_text_editor_cancel_transaction_aggregation(
     TextEditor* editor) DEAR_IMGUI_CTE_NOEXCEPT;
 
 CIMGUI_API DearImGuiCteStatus dear_imgui_cte_set_change_callback(
@@ -128,6 +133,10 @@ CIMGUI_API DearImGuiCteStatus dear_imgui_cte_set_language_change_callback(
     TextEditor* editor,
     DearImGuiCteChangeCallback callback,
     void* userdata) DEAR_IMGUI_CTE_NOEXCEPT;
+CIMGUI_API DearImGuiCteStatus dear_imgui_cte_set_custom_function_callback(
+    TextEditor* editor,
+    DearImGuiCteCustomFunctionCallback callback,
+    void* userdata) DEAR_IMGUI_CTE_NOEXCEPT;
 CIMGUI_API DearImGuiCteStatus dear_imgui_cte_iterate_identifiers(
     TextEditor* editor,
     DearImGuiCteIdentifierCallback callback,
@@ -153,13 +162,10 @@ CIMGUI_API DearImGuiCteStatus dear_imgui_cte_autocomplete_config_set_triggers(
     bool on_shortcut,
     bool in_comments,
     bool in_strings) DEAR_IMGUI_CTE_NOEXCEPT;
-CIMGUI_API DearImGuiCteStatus dear_imgui_cte_autocomplete_config_set_shortcut(
-    DearImGuiCteAutocompleteConfig* config,
-    ImGuiKeyChord shortcut) DEAR_IMGUI_CTE_NOEXCEPT;
 CIMGUI_API DearImGuiCteStatus dear_imgui_cte_autocomplete_config_set_characters(
     DearImGuiCteAutocompleteConfig* config,
-    const char* trigger_characters,
-    const char* word_characters) DEAR_IMGUI_CTE_NOEXCEPT;
+    const char* trigger_codepoints,
+    const char* extra_word_codepoints) DEAR_IMGUI_CTE_NOEXCEPT;
 CIMGUI_API DearImGuiCteStatus dear_imgui_cte_autocomplete_config_set_auto_insert_single(
     DearImGuiCteAutocompleteConfig* config,
     bool enabled) DEAR_IMGUI_CTE_NOEXCEPT;
@@ -206,6 +212,31 @@ CIMGUI_API DearImGuiCteStatus dear_imgui_cte_autocomplete_state_add_suggestion(
 CIMGUI_API DearImGuiCteStatus dear_imgui_cte_autocomplete_state_set_promise(
     DearImGuiCteAutocompleteState* state,
     bool promised) DEAR_IMGUI_CTE_NOEXCEPT;
+
+CIMGUI_API KeyMappings*
+dear_imgui_cte_key_mappings_create_empty(void) DEAR_IMGUI_CTE_NOEXCEPT;
+CIMGUI_API KeyMappings*
+dear_imgui_cte_key_mappings_create_default(void) DEAR_IMGUI_CTE_NOEXCEPT;
+CIMGUI_API KeyMappings* dear_imgui_cte_key_mappings_clone_from_editor(
+    const TextEditor* editor) DEAR_IMGUI_CTE_NOEXCEPT;
+CIMGUI_API void dear_imgui_cte_key_mappings_destroy(
+    KeyMappings* mappings) DEAR_IMGUI_CTE_NOEXCEPT;
+CIMGUI_API DearImGuiCteStatus dear_imgui_cte_key_mappings_reset_defaults(
+    KeyMappings* mappings) DEAR_IMGUI_CTE_NOEXCEPT;
+CIMGUI_API DearImGuiCteStatus dear_imgui_cte_key_mappings_insert(
+    KeyMappings* mappings,
+    ImGuiKeyChord keychord,
+    bool repeat,
+    Function function) DEAR_IMGUI_CTE_NOEXCEPT;
+CIMGUI_API DearImGuiCteStatus dear_imgui_cte_key_mappings_delete(
+    KeyMappings* mappings,
+    ImGuiKeyChord keychord) DEAR_IMGUI_CTE_NOEXCEPT;
+CIMGUI_API size_t dear_imgui_cte_key_mappings_count(
+    const KeyMappings* mappings) DEAR_IMGUI_CTE_NOEXCEPT;
+CIMGUI_API DearImGuiCteStatus dear_imgui_cte_key_mappings_get(
+    const KeyMappings* mappings,
+    size_t index,
+    KeyMapping* out_mapping) DEAR_IMGUI_CTE_NOEXCEPT;
 
 #undef DEAR_IMGUI_CTE_NOEXCEPT
 #endif

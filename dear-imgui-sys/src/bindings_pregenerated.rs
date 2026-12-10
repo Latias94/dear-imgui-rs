@@ -1459,6 +1459,8 @@ pub struct ImGuiStyle {
     pub DockingNodeHasCloseButton: bool,
     pub DockingSeparatorSize: f32,
     pub MouseCursorScale: f32,
+    pub SymbolArrowSizeFactor: ImVec2_c,
+    pub SymbolArrowThicknessFactor: f32,
     pub AntiAliasedLines: bool,
     pub AntiAliasedLineEnds: bool,
     pub AntiAliasedFill: bool,
@@ -4700,6 +4702,8 @@ pub struct ImGuiBoxSelectState {
     pub IsStartedFromVoid: bool,
     pub IsStartedSetNavIdOnce: bool,
     pub RequestClear: bool,
+    #[cfg(windows)]
+    pub __bindgen_padding_0: [u8; 3usize],
     pub _bitfield_1: __BindgenBitfieldUnit<[u8; 2usize]>,
     pub StartPosRel: ImVec2_c,
     pub EndPosRel: ImVec2_c,
@@ -5212,15 +5216,16 @@ pub const ImGuiLocKey_TableSizeAllDefault: ImGuiLocKey = 3;
 pub const ImGuiLocKey_TableReset: ImGuiLocKey = 4;
 pub const ImGuiLocKey_TableResetOrder: ImGuiLocKey = 5;
 pub const ImGuiLocKey_TableResetVisibility: ImGuiLocKey = 6;
-pub const ImGuiLocKey_WindowingMainMenuBar: ImGuiLocKey = 7;
-pub const ImGuiLocKey_WindowingPopup: ImGuiLocKey = 8;
-pub const ImGuiLocKey_WindowingUntitled: ImGuiLocKey = 9;
-pub const ImGuiLocKey_OpenLink_s: ImGuiLocKey = 10;
-pub const ImGuiLocKey_CopyLink: ImGuiLocKey = 11;
-pub const ImGuiLocKey_DockingHideTabBar: ImGuiLocKey = 12;
-pub const ImGuiLocKey_DockingHoldShiftToDock: ImGuiLocKey = 13;
-pub const ImGuiLocKey_DockingDragToUndockOrMoveNode: ImGuiLocKey = 14;
-pub const ImGuiLocKey_COUNT: ImGuiLocKey = 15;
+pub const ImGuiLocKey_TableResetSizing: ImGuiLocKey = 7;
+pub const ImGuiLocKey_WindowingMainMenuBar: ImGuiLocKey = 8;
+pub const ImGuiLocKey_WindowingPopup: ImGuiLocKey = 9;
+pub const ImGuiLocKey_WindowingUntitled: ImGuiLocKey = 10;
+pub const ImGuiLocKey_OpenLink_s: ImGuiLocKey = 11;
+pub const ImGuiLocKey_CopyLink: ImGuiLocKey = 12;
+pub const ImGuiLocKey_DockingHideTabBar: ImGuiLocKey = 13;
+pub const ImGuiLocKey_DockingHoldShiftToDock: ImGuiLocKey = 14;
+pub const ImGuiLocKey_DockingDragToUndockOrMoveNode: ImGuiLocKey = 15;
+pub const ImGuiLocKey_COUNT: ImGuiLocKey = 16;
 pub type ImGuiLocKey = ::std::os::raw::c_int;
 #[repr(C)]
 #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
@@ -6079,6 +6084,7 @@ pub struct ImGuiContext {
     pub TabBars: ImPool_ImGuiTabBar,
     pub CurrentTabBarStack: ImVector_ImGuiPtrOrIndex,
     pub ShrinkWidthBuffer: ImVector_ImGuiShrinkWidthItem,
+    pub ConfigDockingTabBarFlags: ImGuiTabBarFlags,
     pub BoxSelectState: ImGuiBoxSelectState,
     pub CurrentMultiSelect: *mut ImGuiMultiSelectTempData,
     pub MultiSelectTempDataStacked: ::std::os::raw::c_int,
@@ -6148,7 +6154,7 @@ pub struct ImGuiContext {
     pub Hooks: ImVector_ImGuiContextHook,
     pub HookIdNext: ImGuiID,
     pub DemoMarkerCallback: ImGuiDemoMarkerCallback,
-    pub LocalizationTable: [*const ::std::os::raw::c_char; 15usize],
+    pub LocalizationTable: [*const ::std::os::raw::c_char; 16usize],
     pub LogEnabled: bool,
     pub LogLineFirstItem: bool,
     pub LogFlags: ImGuiLogFlags,
@@ -6354,6 +6360,8 @@ pub struct ImGuiWindow {
     pub HiddenFramesCannotSkipItems: ImS8,
     pub HiddenFramesForRenderOnly: ImS8,
     pub DisableInputsFrames: ImS8,
+    #[cfg(windows)]
+    pub __bindgen_padding_0: u8,
     pub _bitfield_1: __BindgenBitfieldUnit<[u8; 5usize]>,
     pub SetWindowPosVal: ImVec2_c,
     pub SetWindowPosPivot: ImVec2_c,
@@ -6817,6 +6825,7 @@ pub struct ImGuiTabItem {
     pub BeginOrder: ImS16,
     pub IndexDuringLayout: ImS16,
     pub WantClose: bool,
+    pub ContentsIsVisible: bool,
 }
 impl Default for ImGuiTabItem {
     fn default() -> Self {
@@ -6853,7 +6862,7 @@ pub struct ImGuiTabBar {
     pub SelectedTabId: ImGuiID,
     pub NextSelectedTabId: ImGuiID,
     pub NextScrollToTabId: ImGuiID,
-    pub VisibleTabId: ImGuiID,
+    pub VisibleTabContentsId: ImGuiID,
     pub CurrFrameVisible: ::std::os::raw::c_int,
     pub PrevFrameVisible: ::std::os::raw::c_int,
     pub BarRect: ImRect_c,
@@ -6875,6 +6884,7 @@ pub struct ImGuiTabBar {
     pub BeginCount: ImS8,
     pub WantLayout: bool,
     pub VisibleTabWasSubmitted: bool,
+    pub LastTabItemContentsAppearing: bool,
     pub TabsAddedNew: bool,
     pub ScrollButtonEnabled: bool,
     pub TabsActiveCount: ImS16,
@@ -7501,6 +7511,7 @@ pub struct ImGuiTable {
     pub BorderColorLight: ImU32,
     pub BorderX1: f32,
     pub BorderX2: f32,
+    pub BorderSize: f32,
     pub HostIndentX: f32,
     pub MinColumnWidth: f32,
     pub OuterPaddingX: f32,
@@ -7579,6 +7590,7 @@ pub struct ImGuiTable {
     pub IsResetAllRequest: bool,
     pub IsResetDisplayOrderRequest: bool,
     pub IsResetVisibilityRequest: bool,
+    pub IsResetSizesRequest: bool,
     pub IsUnfrozenRows: bool,
     pub IsDefaultSizingPolicy: bool,
     pub IsActiveIdAliveBeforeTable: bool,
@@ -7725,6 +7737,7 @@ pub struct ImGuiTableTempData {
     pub TableIndex: ::std::os::raw::c_int,
     pub LastTimeActive: f32,
     pub AngledHeadersExtraWidth: f32,
+    pub BorderOuterSizes: ImRect_c,
     pub AngledHeadersRequests: ImVector_ImGuiTableHeaderData,
     pub ReconcileColumnsRequests: ImVector_ImGuiTableReconcileColumnData,
     pub OldColumnsRawData: *mut ::std::os::raw::c_void,
@@ -7739,6 +7752,7 @@ pub struct ImGuiTableTempData {
     pub HostBackupColumnsOffset: ImVec1,
     pub HostBackupItemWidth: f32,
     pub HostBackupItemWidthStackSize: ::std::os::raw::c_int,
+    pub HostBackupLayoutType: ImGuiLayoutType,
 }
 impl Default for ImGuiTableTempData {
     fn default() -> Self {
@@ -8307,6 +8321,7 @@ pub struct ImFontAtlasBuilder {
     pub MaxRectBounds: ImVec2i_c,
     pub LockDisableResize: bool,
     pub PreloadedAllGlyphsRanges: bool,
+    pub LoadedFontDefaultAsVector: ImS8,
     pub BakedPool: ImStableVector_ImFontBaked__32,
     pub BakedMap: ImGuiStorage,
     pub BakedDiscardedCount: ::std::os::raw::c_int,
@@ -9499,7 +9514,7 @@ unsafe extern "C" {
     pub fn igSetNextItemStorageID(storage_id: ImGuiID);
 }
 unsafe extern "C" {
-    pub fn igTreeNodeGetOpen(storage_id: ImGuiID) -> bool;
+    pub fn igTreeNodeGetOpen(storage_id: ImGuiID, flags: ImGuiTreeNodeFlags) -> bool;
 }
 unsafe extern "C" {
     pub fn igSelectable_Bool(
@@ -9981,6 +9996,9 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn igIsItemFocused() -> bool;
+}
+unsafe extern "C" {
+    pub fn igIsItemDisabled() -> bool;
 }
 unsafe extern "C" {
     pub fn igIsItemClicked(mouse_button: ImGuiMouseButton) -> bool;
@@ -12144,6 +12162,12 @@ unsafe extern "C" {
     pub fn igImClamp_Float(v: f32, mn: f32, mx: f32) -> f32;
 }
 unsafe extern "C" {
+    pub fn igImMod_Float(a: f32, b: f32) -> f32;
+}
+unsafe extern "C" {
+    pub fn igImMod_double(a: f64, b: f64) -> f64;
+}
+unsafe extern "C" {
     pub fn igImMin_Vec2(lhs: ImVec2_c, rhs: ImVec2_c) -> ImVec2_c;
 }
 unsafe extern "C" {
@@ -12180,16 +12204,25 @@ unsafe extern "C" {
     pub fn igImTrunc_Vec2(v: ImVec2_c) -> ImVec2_c;
 }
 unsafe extern "C" {
+    pub fn igImTrunc64(f: f32) -> f32;
+}
+unsafe extern "C" {
     pub fn igImFloor_Float(f: f32) -> f32;
 }
 unsafe extern "C" {
     pub fn igImFloor_Vec2(v: ImVec2_c) -> ImVec2_c;
 }
 unsafe extern "C" {
-    pub fn igImTrunc64(f: f32) -> f32;
+    pub fn igImRoundPositive(f: f32) -> f32;
 }
 unsafe extern "C" {
     pub fn igImRoundPositive64(f: f32) -> f32;
+}
+unsafe extern "C" {
+    pub fn igImRoundSigned_Float(f: f32) -> f32;
+}
+unsafe extern "C" {
+    pub fn igImRoundSigned_Vec2(v: ImVec2_c) -> ImVec2_c;
 }
 unsafe extern "C" {
     pub fn igImRoundSigned64(f: f32) -> f32;
@@ -12411,6 +12444,9 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn ImRect_ClipWithFull(self_: *mut ImRect, r: ImRect_c);
+}
+unsafe extern "C" {
+    pub fn ImRect_ShrinkClamp(self_: *mut ImRect, inset_min: ImVec2_c, inset_max: ImVec2_c);
 }
 unsafe extern "C" {
     pub fn ImRect_IsInverted(self_: *mut ImRect) -> bool;
@@ -13580,6 +13616,13 @@ unsafe extern "C" {
     pub fn igUpdateMouseMovingWindowEndFrame();
 }
 unsafe extern "C" {
+    pub fn igFindLatestInputEvent(
+        ctx: *mut ImGuiContext,
+        type_: ImGuiInputEventType,
+        arg: ::std::os::raw::c_int,
+    ) -> *mut ImGuiInputEvent;
+}
+unsafe extern "C" {
     pub fn igTranslateWindowsInViewport(
         viewport: *mut ImGuiViewportP,
         old_pos: ImVec2_c,
@@ -14560,6 +14603,9 @@ unsafe extern "C" {
     ) -> bool;
 }
 unsafe extern "C" {
+    pub fn igTabItemIsContentsAppearing() -> bool;
+}
+unsafe extern "C" {
     pub fn igTabItemSpacing(
         str_id: *const ::std::os::raw::c_char,
         flags: ImGuiTabItemFlags,
@@ -14709,19 +14755,22 @@ unsafe extern "C" {
     );
 }
 unsafe extern "C" {
+    pub fn igRenderArrowEx(
+        draw_list: *mut ImDrawList,
+        pos: ImVec2_c,
+        col: ImU32,
+        cos_a: f32,
+        sin_a: f32,
+        scale: f32,
+        arrow_sizes: ImVec2_c,
+        arrow_th: f32,
+    );
+}
+unsafe extern "C" {
     pub fn igRenderBullet(draw_list: *mut ImDrawList, pos: ImVec2_c, col: ImU32);
 }
 unsafe extern "C" {
     pub fn igRenderCheckMark(draw_list: *mut ImDrawList, pos: ImVec2_c, col: ImU32, sz: f32);
-}
-unsafe extern "C" {
-    pub fn igRenderArrowPointingAt(
-        draw_list: *mut ImDrawList,
-        pos: ImVec2_c,
-        half_sz: ImVec2_c,
-        direction: ImGuiDir,
-        col: ImU32,
-    );
 }
 unsafe extern "C" {
     pub fn igRenderArrowDockMenu(draw_list: *mut ImDrawList, p_min: ImVec2_c, sz: f32, col: ImU32);
@@ -15527,6 +15576,10 @@ unsafe extern "C" {
     );
 }
 unsafe extern "C" {
+    pub fn igImFontBaked_BuildLoadGlyphAdvanceX(baked: *mut ImFontBaked, codepoint: ImWchar)
+        -> f32;
+}
+unsafe extern "C" {
     pub fn igImFontAtlasPackInit(atlas: *mut ImFontAtlas);
 }
 unsafe extern "C" {
@@ -15580,6 +15633,9 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn igImFontAtlasUpdateDrawListsSharedData(atlas: *mut ImFontAtlas);
+}
+unsafe extern "C" {
+    pub fn igImFontAtlasHeuristicShouldUseDefaultVectorFont(atlas: *mut ImFontAtlas) -> bool;
 }
 unsafe extern "C" {
     pub fn igImFontAtlasTextureBlockConvert(

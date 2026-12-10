@@ -29,4 +29,7 @@ unsafe extern "C" {
     /// with the original device before rendering again; new-frame alone does not restore them.
     pub fn dear_imgui_backend_metal_destroy_device_objects();
     pub fn dear_imgui_backend_metal_update_texture(texture: *mut ImTextureData);
+    /// Enable or disable vsync (`CAMetalLayer.displaySyncEnabled`) on secondary multi-viewport
+    /// windows on macOS (disabled by default since Dear ImGui 1.93.1).
+    pub fn dear_imgui_backend_metal_set_display_sync_enabled(enabled: bool);
 }

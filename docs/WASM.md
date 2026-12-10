@@ -15,11 +15,11 @@ revision instead of renaming its files or remapping it under the v1 module name.
 
 ## Feature contract
 
-WASM support is explicit and target-specific. The only supported Rust target is `wasm32-unknown-unknown`, and every dependency path to the core crate must enable the `wasm` feature. The examples below target the `0.23` release train and require Rust 1.95 or newer; upgrade all workspace crates together. Use matching requirements:
+WASM support is explicit and target-specific. The only supported Rust target is `wasm32-unknown-unknown`, and every dependency path to the core crate must enable the `wasm` feature. The examples below target the `0.24` release train and require Rust 1.97.1 or newer; upgrade all workspace crates together. Use matching requirements:
 
 ```toml
 [dependencies]
-dear-imgui-rs = { version = "0.23", features = ["wasm"] }
+dear-imgui-rs = { version = "0.24", features = ["wasm"] }
 ```
 
 For Bevy, enable `wasm` alongside the features needed by the application and take both packages from the same release train. The Bevy backend requires Bevy exactly 0.20.1 and Rust 1.97.1 or newer:
@@ -27,8 +27,8 @@ For Bevy, enable `wasm` alongside the features needed by the application and tak
 ```toml
 [dependencies]
 bevy = "=0.20.1"
-dear-imgui-bevy = { version = "0.23", features = ["render", "wasm"] }
-dear-imgui-rs = { version = "0.23", features = ["wasm"] }
+dear-imgui-bevy = { version = "0.24", features = ["render", "wasm"] }
+dear-imgui-rs = { version = "0.24", features = ["wasm"] }
 ```
 
 Six published safe native extensions expose the same `wasm` feature and forward it to
@@ -90,7 +90,7 @@ cargo check -p dear-imgui-sys --target wasm32-unknown-unknown \
   --features wasm,prebuilt
 cargo check -p dear-imgui-sys --target wasm32-unknown-unknown \
   --features wasm,test-engine
-cargo check -p dear-imgui-sys --features test-engine,package-bin
+cargo run -p xtask -- package dear-imgui-sys --features test-engine
 ```
 
 The following paths remain native-only:
@@ -104,8 +104,8 @@ The following paths remain native-only:
 These features may coexist with the `wasm` feature when Cargo unifies features
 for a native target; the build selects behavior from the actual target, not the
 feature name. On `wasm32-unknown-unknown`, `stack-layout`, `test-engine`, and
-`prebuilt` are rejected. `test-engine + package-bin` is rejected on every
-target because Test Engine artifacts are never part of prebuilt packaging. Use
+`prebuilt` are rejected. Test Engine artifacts are source-only on every native
+target. Use
 `dear-imnodes` for the current WASM-capable node editor. Browser integrations
 render one main canvas and do not install native platform-window callbacks.
 
@@ -144,17 +144,18 @@ cargo run -p xtask -- wasm-bindgen-implot3d
 cargo run -p xtask -- wasm-bindgen-imnodes
 cargo run -p xtask -- wasm-bindgen-imguizmo
 cargo run -p xtask -- wasm-bindgen-imguizmo-quat
+cargo run -p xtask -- wasm-bindgen-cte
 ```
 
-CTE's native and WASM profiles are maintained by the repository-wide
-`verify-bindings` command; there is no separate `wasm-bindgen-cte` contract.
+The repository-wide `verify-bindings` command checks both the native and WASM
+profiles for each maintained extension.
 
 ## Local demo
 
 Prerequisites:
 
 - `rustup target add wasm32-unknown-unknown`
-- a `wasm-bindgen-cli` version matching `Cargo.lock` (`0.2.130` for the 0.23.0 lockfile)
+- a `wasm-bindgen-cli` version matching `Cargo.lock` (`0.2.130` for the 0.24.0 lockfile)
 - Emscripten SDK for the provider build (CI uses 7.0.1)
 
 Re-read the lockfile after dependency updates before installing `wasm-bindgen-cli`; the lockfile is the version source of truth rather than a separately maintained script constant.

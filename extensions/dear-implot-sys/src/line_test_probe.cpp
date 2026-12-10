@@ -1,6 +1,8 @@
+#include <cstddef>
 #include "imgui.h"
 #include "imgui_internal.h"
 #include "implot.h"
+#include "implot_internal.h"
 
 // Exercise the production PlotLine renderer, rather than a second copy of its sampler helper.
 extern "C" int dear_implot_line_probe_plot(
@@ -165,4 +167,17 @@ extern "C" int dear_implot_rectangle_probe_plot(
     ImPlot::EndPlot();
     ImPlot::SetCurrentContext(previous);
     return count;
+}
+
+extern "C" void dear_implot_context_layout_probe(size_t* out_metrics) {
+    if (out_metrics == nullptr)
+        return;
+    out_metrics[0] = sizeof(tm);
+    out_metrics[1] = alignof(tm);
+    out_metrics[2] = sizeof(ImPlotContext);
+    out_metrics[3] = offsetof(ImPlotContext, Tm);
+    out_metrics[4] = offsetof(ImPlotContext, TempDouble1);
+    out_metrics[5] = offsetof(ImPlotContext, TempDouble2);
+    out_metrics[6] = offsetof(ImPlotContext, NextPlotData);
+    out_metrics[7] = offsetof(ImPlotContext, InputMap);
 }

@@ -4,15 +4,15 @@ Low-level Rust bindings for Dear ImGui via cimgui (C API) and checked-in pregene
 
 ## Overview
 
-This crate provides unsafe Rust bindings to Dear ImGui v1.93.1 WIP (docking branch) using the [cimgui](https://github.com/cimgui/cimgui) C API. The core `ig*` API crosses a C ABI boundary. C++ backend integration and callback-bearing platform APIs use explicit repository-owned shims because their compiler ABI still matters, especially on MSVC.
+This crate provides unsafe Rust bindings to Dear ImGui v1.93.1 (docking branch) using the [cimgui](https://github.com/cimgui/cimgui) C API. The core `ig*` API crosses a C ABI boundary. C++ backend integration and callback-bearing platform APIs use explicit repository-owned shims because their compiler ABI still matters, especially on MSVC.
 
-Use Rust 1.95 or newer and keep all `dear-*` crates on the `0.23` release train. Rebuild custom native archives for the 0.23 platform callback hooks, even when the upstream Dear ImGui revision matches an older build. For environment settings carried forward from 0.21, see the [0.22 native build policy migration](../docs/COMPATIBILITY.md#0220-native-build-policy).
+Use Rust 1.97.1 or newer and keep all `dear-*` crates on the `0.24` release train. Rebuild custom native archives for the 0.24 Dear ImGui v1.93.1 sources and platform callback shims rather than reusing archives from earlier release trains. For environment settings carried forward from 0.21, see the [0.22 native build policy migration](../docs/COMPATIBILITY.md#0220-native-build-policy).
 
 ## Key Features
 
 - **cimgui C API**: A deliberate C boundary for the core `ig*` API
 - **Docking Support**: Full docking support; PlatformIO primitives for backend-specific native multi-viewport routes
-- **Modern Dear ImGui**: Based on Dear ImGui v1.93.1 WIP docking branch
+- **Modern Dear ImGui**: Based on Dear ImGui v1.93.1 docking branch
 - **Cross-platform**: Consistent builds on Windows (MSVC, MinGW-GCC, and GNU/LLVM), Linux, macOS, and WebAssembly
 - **Prebuilt Binaries**: Optional prebuilt static libraries for faster builds
 - **Offline-friendly**: Pregenerated bindings for normal builds, docs.rs, and offline environments
@@ -61,7 +61,7 @@ export IMGUI_SYS_LIB_DIR=/path/to/extracted/dear-imgui-artifact/lib
 cargo build -p dear-imgui-sys
 
 # Option B: Use a package-tool-generated local archive or HTTP(S) URL.
-export IMGUI_SYS_PREBUILT_URL=/path/to/dear-imgui-prebuilt-0.23.0-x86_64-unknown-linux-gnu-static.tar.gz
+export IMGUI_SYS_PREBUILT_URL=/path/to/dear-imgui-prebuilt-0.24.0-x86_64-unknown-linux-gnu-static.tar.gz
 cargo build -p dear-imgui-sys --features prebuilt
 
 # Option C: Enable HTTP(S) downloads / auto-download from GitHub releases
@@ -182,27 +182,31 @@ This crate supports offline builds and docs.rs compilation through pregenerated 
 
 When building on docs.rs (`DOCS_RS=1`), the build script:
 
-- Selects the checked-in native ABI profile for the docs.rs target
-- Falls back to the same shared binding specification only when the profile file
-  is unavailable and the `bindgen` feature is present
+- Validates the docs.rs target against its native ABI profile and copies the
+  shared `bindings_pregenerated.rs` into `OUT_DIR`
+- Falls back to generating the target profile when the native binding file is
+  unavailable and the `bindgen` feature is present
 - Skips native C/C++ compilation entirely
 
 ### Updating Pregenerated Bindings
 
-Core bindings are generated as Windows, non-Windows, and WASM profiles from one
-shared specification. To reproduce and compare all checked-in profiles:
+Canonical generation checks the Windows and non-Windows target matrices before
+merging the native output into `bindings_pregenerated.rs`. The browser import
+binding is generated separately. Build `xtask` with the workspace Rust toolchain
+and use libclang 14.0 and the formatter from Rust 1.95.0. See the
+[binding update workflow](../docs/RELEASING.md#binding-update-workflow).
+
+Reproduce and compare the checked-in bindings with:
 
 ```bash
 cargo run -p xtask -- verify-bindings
 ```
 
-After an intentional source or specification change, update all profiles and
-then verify them:
+After an intentional source or specification change, regenerate the checked-in
+bindings with:
 
 ```bash
 cargo run -p xtask -- verify-bindings --update --allow-dirty
-python3 tools/update_submodule_and_bindings.py \
-  --crates dear-imgui-sys --submodules skip --wasm
 ```
 
 Canonical generation rejects `BINDGEN_EXTRA_CLANG_ARGS*`. The target profile,
@@ -215,7 +219,7 @@ WebAssembly support for Dear ImGui in this workspace follows the same **import-s
 
 - Rust code links against a WASM import module named `imgui-sys-v1` that provides the cimgui (C API) implementation.
 - The main application (Rust + winit + wgpu) targets `wasm32-unknown-unknown` and uses `wasm-bindgen`.
-- The Emscripten provider contains Dear ImGui, cimgui and the native extension code. In 0.23 the Rust application imports the provider's memory and function table and uses `WasmProviderAllocator` as its global allocator. Rebuild the application and provider together when upgrading from 0.22.
+- The Emscripten provider contains Dear ImGui, cimgui and the native extension code. In 0.24 the Rust application imports the provider's memory and function table and uses `WasmProviderAllocator` as its global allocator. Rebuild the application and provider together when upgrading from 0.22.
 
 Provider ABI v1 includes the repository's checked numeric formatting and
 parsing source transform. Older v0 providers are not compatible and must be
@@ -228,20 +232,20 @@ The provider name is fixed; generation commands do not accept an alternate
 import module. Enabling `wasm` on a native target is allowed and does not select
 the WASM binding profile.
 
-Build the Rust module with `xtask web-demo` and the matching provider with `xtask build-cimgui-provider`. The 0.23.0 lockfile uses `wasm-bindgen` 0.2.130, so install `wasm-bindgen-cli` 0.2.130. CI builds the provider with Emscripten 7.0.1. See the [browser runtime setup](../docs/WASM.md#runtime-model) and the [web demo](../examples-wasm/README.md).
+Build the Rust module with `xtask web-demo` and the matching provider with `xtask build-cimgui-provider`. The 0.24.0 lockfile uses `wasm-bindgen` 0.2.130, so install `wasm-bindgen-cli` 0.2.130. CI builds the provider with Emscripten 7.0.1. See the [browser runtime setup](../docs/WASM.md#runtime-model) and the [web demo](../examples-wasm/README.md).
 
 ## Basic Usage
 
 This is a low-level sys crate providing unsafe FFI bindings. Most users should use the higher-level [`dear-imgui-rs`](https://crates.io/crates/dear-imgui-rs) crate instead, which provides safe Rust wrappers.
 
-Use the matching 0.23 dependency.
+Use the matching 0.24 dependency.
 
 ```toml
 [dependencies]
-dear-imgui-sys = "0.23"
+dear-imgui-sys = "0.24"
 
 # Alternatively, enable native FreeType (replace the preceding dependency entry).
-# dear-imgui-sys = { version = "0.23", features = ["freetype"] }
+# dear-imgui-sys = { version = "0.24", features = ["freetype"] }
 ```
 
 ### Direct FFI Usage (Advanced)
@@ -281,7 +285,7 @@ can expose optional backend shim modules behind `backend-shim-*` features:
 
 ```toml
 [dependencies]
-dear-imgui-sys = { version = "0.23", features = ["backend-shim-opengl3"] }
+dear-imgui-sys = { version = "0.24", features = ["backend-shim-opengl3"] }
 ```
 
 These features expose self-contained modules such as:
@@ -451,7 +455,7 @@ There are two first-class Android directions.
 
    ```toml
    [dependencies]
-   dear-imgui-sys = { version = "0.23", features = ["backend-shim-android", "backend-shim-opengl3"] }
+   dear-imgui-sys = { version = "0.24", features = ["backend-shim-android", "backend-shim-opengl3"] }
    ```
 
    Use the raw `dear-imgui-sys` context and frame API with
@@ -508,11 +512,10 @@ This crate uses [cimgui](https://github.com/cimgui/cimgui) as the C API layer:
 - **Pregenerated by default**: Checked-in bindings are copied into `OUT_DIR` for normal builds
 - **Explicit regeneration**: Set `DEAR_IMGUI_RS_REGEN_BINDINGS=1` to run bindgen from cimgui headers
 
-Two native binding files are selected by target facts rather than by the host
-that published the crate:
-
-- `bindings_pregenerated_windows.rs` for supported 64-bit Windows MSVC/GNU ABIs
-- `bindings_pregenerated.rs` for supported Linux, Android, macOS, and iOS ABIs
+`bindings_pregenerated.rs` covers the supported 64-bit Windows MSVC/GNU ABIs
+and supported Linux, Android, macOS, and iOS targets. The build script verifies
+Rust target facts against the corresponding native profile. `#[cfg(windows)]`
+selects the two Windows padding fields at compile time.
 
 WASM uses `wasm_bindings_pregenerated.rs` and imports the fixed
 `imgui-sys-v1` provider. `ImGuiDockNode` is intentionally opaque and pointer-only;
@@ -525,8 +528,8 @@ require both source submodules to be clean and to match the recorded revisions.
 
 ### Version Information
 
-- Dear ImGui 1.93.1 WIP (docking) at [`d88f238d1d`](https://github.com/ocornut/imgui/tree/d88f238d1d363ef387382b2e29ad12cf96f826ac)
-- cimgui `docking_inter` at [`5d7cc7e12d`](https://github.com/cimgui/cimgui/tree/5d7cc7e12de9a868bbecc00ce2ed74e58d266f1c), also used by 0.21.0 and 0.22.0
+- Dear ImGui 1.93.1 (docking) at [`144727fad6`](https://github.com/ocornut/imgui/tree/144727fad6ded3055d388dadc4072c9c25ee1891)
+- cimgui `docking_inter` at [`cf9faa028a`](https://github.com/cimgui/cimgui/tree/cf9faa028a8965edc65a0e812da4531c5de03e42)
 - **Supported Features**: Docking, FreeType font rendering, and low-level PlatformIO/multi-viewport primitives; end-to-end status is documented per backend route
 
 ### Environment Variables

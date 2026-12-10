@@ -2,6 +2,28 @@
 
 This document tracks compatibility across the workspace crates, upstream Dear ImGui, and key external dependencies. The root README shows the latest recommendations; this file keeps version history and compatibility policy.
 
+## 0.24 Release Train
+
+All 30 publishable crates share version `0.24.0`. Upgrade their requirements to `"0.24"` together. All workspace crates, including Bevy, require Rust 1.97.1. Development and publishing use Rust 1.100.0, and canonical binding generation uses Rust 1.95.0 with LLVM 14. `dear-imgui-backend-support` ships alongside the core and renderer crates. WGPU integrations require WGPU 30. Ash and WGPU accept both native multi-viewport platform features in one build and select a route for each Context. See the [0.24 migration guide](MIGRATING_0_24.md) for source changes.
+
+### Native sources in 0.24
+
+The 0.24 release train aligns with the official Dear ImGui **v1.93.1** docking release (`IMGUI_VERSION_NUM == 19310`) and the maintained upstream Test Engine and Color Text Edit wrapper pins:
+
+| Component | Wrapper / Submodule | Nested native source |
+| --- | --- | --- |
+| Dear ImGui core | `cimgui` (`docking_inter`) `cf9faa028a8965edc65a0e812da4531c5de03e42` | Dear ImGui `v1.93.1-docking` (`144727fad6ded3055d388dadc4072c9c25ee1891`) |
+| Test Engine | `imgui_test_engine` (`main`) `9aec5439dffb037c26b1ecc69727af6a51c65cbf` | — |
+| Color Text Edit | `cimCTE` (`main_goossens`) `c0292b2159b1c7967de0128c32d88fe0c34b7710` | `ImGuiColorTextEdit` `17981ba721317e27b84f5c0e1db7b9c53a1cdb55` |
+| ImPlot | `cimplot` `c809ff29c8` | `72de27832d` (1.2 WIP) |
+| ImPlot3D | `cimplot3d` `c7b527f318` | `c54525f8d4` (0.6 WIP) |
+| ImNodes | `cimnodes` `712f574082` | `2d0c280b07` |
+| Node Editor | `cimnodes_editor` `917728f588` | `1e0e494f1a` |
+| ImGuizmo | `cimguizmo` `566ff53a4a` | `105e4fde45` |
+| ImGuIZMO.quat | `cimguizmo_quat` `91499ef659` | `df0927ea22` |
+
+Rebuild custom native archives and the `imgui-sys-v1` browser provider when upgrading across this pin change (`ImGuiStyle` adds `SymbolArrowSizeFactor` and `SymbolArrowThicknessFactor`; `cimCTE` enables `ENABLE_AUTOCOMPLETE_WRAPPERS` and adds `KeyMappings`; `dear-implot-sys` uses a platform-accurate `struct tm` layout in `ImPlotContext`). See [Dear ImGui tag](https://github.com/ocornut/imgui/tree/v1.93.1-docking) and [cimgui revision](https://github.com/cimgui/cimgui/commit/cf9faa028a8965edc65a0e812da4531c5de03e42).
+
 ## 0.23 Release Train
 
 All 29 publishable crates share version `0.23.0`. Upgrade their requirements to `"0.23"` together. Applications passing SDL windows or events to the backend should also use `sdl3 = "0.22.1"`. Its `sdl3-sys` 0.7.3 bindings target SDL 3.4.20. The 0.22.0 backend uses `sdl3` 0.20.
@@ -82,7 +104,8 @@ paths, see [the Apple platform guide](workstreams/apple-platform-support.md).
 ## Versioning Policy
 
 - Unified release train: all published `dear-*` crates in this workspace are versioned and released together under the same semver, so consumers can depend on a single minor across the board.
-- Current release train: unified `v0.23.0` (use `version = "0.23"`; use the same revision for Git dependencies).
+- Current release train: unified `v0.24.0` (use `version = "0.24"`; use the same revision for Git dependencies).
+- Previous stable train: unified `v0.23.0` (use `version = "0.23"`).
 - Previous stable train: unified `v0.22.0` (use `version = "0.22"`).
 - Published stable 0.21 train: unified `v0.21.0` (use `version = "0.21"`).
 - Previous stable 0.20 train: unified `v0.20.0` (use `version = "0.20"`).
@@ -99,7 +122,7 @@ paths, see [the Apple platform guide](workstreams/apple-platform-support.md).
 - Previous train: unified `v0.10.4` (use `version = "0.10"`).
 - Previous train: unified `v0.9.0` (use `version = "0.9"`).
 - Previous train: unified `v0.8.0` (use `version = "0.8"`).
-- Internal dependency constraints require at least the current full release version (`0.23.0`) and allow later compatible patches. Prerelease trains use exact requirements. Consumer applications may use `"0.23"` across the workspace crates.
+- Internal dependency constraints require at least the current full release version (`0.24.0`) and allow later compatible patches. Prerelease trains use exact requirements. Consumer applications may use `"0.24"` across the workspace crates.
 
 ## 0.22 Release Train
 

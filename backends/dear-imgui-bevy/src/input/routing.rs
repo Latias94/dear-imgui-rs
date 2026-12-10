@@ -90,6 +90,10 @@ pub(super) fn routed_window_input_system(
                 && let Some(viewport_id) =
                     viewport_bridge.viewport_for_window(route.context_id(), route.host_window())
             {
+                let (display_size, framebuffer_scale) =
+                    crate::viewport::desktop_metrics_for_window(window);
+                target.display_size = finite_non_negative_size(display_size);
+                target.framebuffer_scale = framebuffer_scale;
                 target.native_viewport = Some(ImguiInputWindow {
                     entity: route.host_window(),
                     scale_factor: window.scale_factor(),
@@ -277,21 +281,31 @@ pub(super) fn routed_window_input_system(
         );
     }
     for event in messages.window_scale_factor_changed.read() {
+        let host_physical_size = windows
+            .get(event.window)
+            .ok()
+            .map(|(_, window, ..)| [window.physical_width(), window.physical_height()]);
         apply_routed_scale_factor(
             &mut contexts,
             &targets,
             event.window,
             positive_finite_or(event.scale_factor as f32, 1.0),
+            host_physical_size,
             &mut context_metrics,
             &mut unavailable_contexts,
         );
     }
     for event in messages.window_backend_scale_factor_changed.read() {
+        let host_physical_size = windows
+            .get(event.window)
+            .ok()
+            .map(|(_, window, ..)| [window.physical_width(), window.physical_height()]);
         apply_routed_scale_factor(
             &mut contexts,
             &targets,
             event.window,
             positive_finite_or(event.scale_factor as f32, 1.0),
+            host_physical_size,
             &mut context_metrics,
             &mut unavailable_contexts,
         );
@@ -1180,7 +1194,23 @@ fn apply_routed_resize(
             && target.tracks_host_metrics
             && target.logical_region.min == Vec2::ZERO
     }) {
-        let display_size = finite_non_negative_size(size);
+        let display_size = {
+            #[cfg(all(feature = "multi-viewport", not(target_arch = "wasm32")))]
+            {
+                if let Some(native_viewport) = target.native_viewport {
+                    finite_non_negative_size(crate::viewport::desktop_size_from_logical(
+                        size,
+                        native_viewport.scale_factor,
+                    ))
+                } else {
+                    finite_non_negative_size(size)
+                }
+            }
+            #[cfg(not(all(feature = "multi-viewport", not(target_arch = "wasm32"))))]
+            {
+                finite_non_negative_size(size)
+            }
+        };
         let metrics = ImguiInputFrameMetrics {
             host_window,
             display_size,
@@ -1206,20 +1236,47 @@ fn apply_routed_scale_factor(
     targets: &[RoutedInputTarget],
     host_window: Entity,
     scale_factor: f32,
+    host_physical_size: Option<[u32; 2]>,
     context_metrics: &mut HashMap<ContextId, ImguiInputFrameMetrics>,
     unavailable_contexts: &mut HashSet<ContextId>,
 ) {
+    #[cfg(not(all(feature = "multi-viewport", not(target_arch = "wasm32"))))]
+    let _ = host_physical_size;
     for target in targets
         .iter()
         .copied()
         .filter(|target| target.host_window == host_window && target.tracks_host_metrics)
     {
+        let previous_display_size = context_metrics
+            .get(&target.context_id)
+            .map_or(target.display_size, |metrics| metrics.display_size);
+        let (display_size, framebuffer_scale) = {
+            #[cfg(all(feature = "multi-viewport", not(target_arch = "wasm32")))]
+            {
+                if target.is_native_viewport() {
+                    let display_size = host_physical_size.map_or(previous_display_size, |size| {
+                        finite_non_negative_size(crate::viewport::desktop_size_from_physical(
+                            size,
+                            scale_factor,
+                        ))
+                    });
+                    (
+                        display_size,
+                        crate::viewport::desktop_framebuffer_scale(scale_factor),
+                    )
+                } else {
+                    (previous_display_size, [scale_factor, scale_factor])
+                }
+            }
+            #[cfg(not(all(feature = "multi-viewport", not(target_arch = "wasm32"))))]
+            {
+                (previous_display_size, [scale_factor, scale_factor])
+            }
+        };
         let metrics = ImguiInputFrameMetrics {
             host_window,
-            display_size: context_metrics
-                .get(&target.context_id)
-                .map_or(target.display_size, |metrics| metrics.display_size),
-            framebuffer_scale: [scale_factor, scale_factor],
+            display_size,
+            framebuffer_scale,
         };
         context_metrics.insert(target.context_id, metrics);
         configure_routed_context(

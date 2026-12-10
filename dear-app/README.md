@@ -7,11 +7,11 @@
 
 ## Quick Start
 
-Create a binary crate using Rust 1.95 or newer and add `dear-app` from the `0.23` release train. Its runtime uses Winit 0.30.13 and WGPU 30. Upgrade any `dear-*` extensions together with the runtime. See the [0.23 migration notes](../docs/COMPATIBILITY.md#023-release-train) and, for build settings carried forward from 0.21, the [0.22 native build policy](../docs/COMPATIBILITY.md#0220-native-build-policy).
+Create a binary crate using Rust 1.97.1 or newer and add `dear-app` from the `0.24` release train. Its runtime uses Winit 0.30.13 and WGPU 30. Upgrade any `dear-*` extensions together with the runtime. See the [0.24 migration notes](../docs/COMPATIBILITY.md#024-release-train) and, for build settings carried forward from 0.21, the [0.22 native build policy](../docs/COMPATIBILITY.md#0220-native-build-policy).
 
 ```toml
 [dependencies]
-dear-app = "0.23"
+dear-app = "0.24"
 ```
 
 Then use `dear_app::run_ui` for applications that only need persistent UI state:

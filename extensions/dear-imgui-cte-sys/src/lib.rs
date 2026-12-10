@@ -10,8 +10,8 @@
 #![allow(unpredictable_function_pointer_comparisons)]
 
 pub use dear_imgui_sys::{
-    ImDrawList, ImGuiChildFlags, ImGuiContext, ImGuiKeyChord, ImGuiWindowFlags, ImTextureID, ImU32,
-    ImVec2, ImVec2_c, ImVec4, ImVec4_c, ImWchar,
+    ImDrawList, ImGuiChildFlags, ImGuiContext, ImGuiInputFlags, ImGuiKeyChord, ImGuiWindowFlags,
+    ImTextureID, ImU32, ImVec2, ImVec2_c, ImVec4, ImVec4_c, ImWchar,
 };
 
 pub type Color = ::std::os::raw::c_char;
@@ -23,7 +23,7 @@ pub const string: Color = 4;
 pub const punctuation: Color = 5;
 pub const preprocessor: Color = 6;
 pub const identifier: Color = 7;
-pub const knownIdentifier: Color = 8;
+pub const qualifiedSeparator: Color = 8;
 pub const comment: Color = 9;
 pub const background: Color = 10;
 pub const cursor: Color = 11;

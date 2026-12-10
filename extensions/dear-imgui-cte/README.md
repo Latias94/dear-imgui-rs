@@ -12,12 +12,12 @@ native and WebAssembly targets.
 
 ## Compatibility
 
-This Preview crate requires Rust 1.95 or newer. Use `dear-imgui-rs` and `dear-imgui-cte-sys` from the same `0.23` release train. Rebuild custom archives and browser providers with the [pinned CTE sources](../dear-imgui-cte-sys/README.md#compatibility-and-provenance). For build settings carried forward from 0.21, see the [0.22 native build policy migration](../../docs/COMPATIBILITY.md#0220-native-build-policy).
+This Preview crate requires Rust 1.97.1 or newer. Use `dear-imgui-rs` and `dear-imgui-cte-sys` from the same `0.24` release train. Rebuild custom archives and browser providers with the [pinned CTE sources](../dear-imgui-cte-sys/README.md#compatibility-and-provenance). For build settings carried forward from 0.21, see the [0.22 native build policy migration](../../docs/COMPATIBILITY.md#0220-native-build-policy).
 
 ```toml
 [dependencies]
-dear-imgui-rs = "0.23"
-dear-imgui-cte = "0.23"
+dear-imgui-rs = "0.24"
+dear-imgui-cte = "0.24"
 ```
 
 ## Quick Start
@@ -100,8 +100,8 @@ registry lookup. Safe code should use the `Language` enum, `Language::from_name`
 or `Language::from_extension`. The built-in set now contains Julia and WGSL.
 `PaletteColor::COUNT` is 33 and includes `CustomColor1` through `CustomColor9`.
 The raw line-number margin functions were replaced by `TextEditor_SetLeftMargin`
-and `TextEditor_GetLeftMargin`. The safe wrapper keeps deprecated forwarding
-methods while callers migrate to `set_left_margin` and `left_margin`.
+and `TextEditor_GetLeftMargin`. Use `set_left_margin` and `left_margin` in safe
+code. These methods also apply when line numbers are hidden.
 
 Autocomplete configuration now supports extra trigger and word characters.
 Callbacks can inspect and change the replacement range and add display labels.

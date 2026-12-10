@@ -1,7 +1,7 @@
 //! Dear ImGui platform-viewport bridge for Bevy-owned windows.
 //!
 //! PlatformIO callbacks installed here only capture intent into an engine-owned queue. Bevy systems
-//! drain that queue and mutate ECS-owned [`Window`] entities outside the C ABI callback boundary.
+//! drain that queue and mutate ECS-owned [`bevy_window::Window`] entities outside the C ABI callback boundary.
 
 mod capability;
 #[cfg(any(test, all(feature = "multi-viewport", not(target_arch = "wasm32"))))]
@@ -76,7 +76,8 @@ pub(crate) use desktop::monitor_from_window;
 use desktop::window_position_desktop;
 #[cfg(all(feature = "multi-viewport", not(target_arch = "wasm32")))]
 pub(crate) use desktop::{
-    desktop_metrics_for_window, desktop_to_window_client_logical,
+    desktop_framebuffer_scale, desktop_metrics_for_window, desktop_size_from_logical,
+    desktop_size_from_physical, desktop_to_window_client_logical,
     monitor_publication_from_snapshot_set, viewport_feedback_from_window,
     window_client_logical_to_desktop,
 };
@@ -111,7 +112,7 @@ pub(crate) use runtime::{
 };
 #[cfg(all(test, feature = "multi-viewport", not(target_arch = "wasm32")))]
 pub(crate) use runtime::{
-    ImguiViewportBridgeContext, settle_pending_client_placements,
+    ImguiViewportBridgeContext, abandon_viewport_ecs_release, settle_pending_client_placements,
     track_viewport_ecs_despawn_for_test,
 };
 #[cfg(test)]

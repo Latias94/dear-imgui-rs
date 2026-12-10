@@ -7,6 +7,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
+extern "C" ImGuiContext* const* dear_imgui_rs_current_context_slot() noexcept
+{
+    return &GImGui;
+}
+
 #ifdef IMGUI_HAS_DOCK
 
 struct DearImguiRsPlatformIoHookStorage
@@ -56,6 +61,9 @@ struct DearImguiRsLayoutProbe
     size_t ImDrawListSize;
     size_t ImDrawListAlign;
     size_t ImDrawListFlagsStackOffset;
+    size_t ImGuiStyleSize;
+    size_t ImGuiStyleSymbolArrowSizeFactorOffset;
+    size_t ImGuiStyleSymbolArrowThicknessFactorOffset;
     size_t ImGuiStyleLineEndsOffset;
     size_t ImGuiStyleCurveErrorOffset;
     size_t ImGuiPlatformIOTextureSamplerOffset;
@@ -158,6 +166,9 @@ extern "C" int dear_imgui_rs_probe_public_aggregate_layouts(DearImguiRsLayoutPro
     out_probe->ImDrawListSize = sizeof(ImDrawList);
     out_probe->ImDrawListAlign = alignof(ImDrawList);
     out_probe->ImDrawListFlagsStackOffset = offsetof(ImDrawList, _DrawFlagsStack);
+    out_probe->ImGuiStyleSize = sizeof(ImGuiStyle);
+    out_probe->ImGuiStyleSymbolArrowSizeFactorOffset = offsetof(ImGuiStyle, SymbolArrowSizeFactor);
+    out_probe->ImGuiStyleSymbolArrowThicknessFactorOffset = offsetof(ImGuiStyle, SymbolArrowThicknessFactor);
     out_probe->ImGuiStyleLineEndsOffset = offsetof(ImGuiStyle, AntiAliasedLineEnds);
     out_probe->ImGuiStyleCurveErrorOffset = offsetof(ImGuiStyle, CurveTessellationMaxError);
     out_probe->ImGuiPlatformIOTextureSamplerOffset = offsetof(ImGuiPlatformIO, DrawCallback_SetSamplerFromTex);

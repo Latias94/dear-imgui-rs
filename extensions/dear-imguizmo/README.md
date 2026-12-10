@@ -24,13 +24,13 @@ This project is a Rust wrapper around the C shim (cimguizmo), not a direct C++ b
 
 ## Compatibility
 
-Use Rust 1.95 or newer and keep all `dear-*` dependencies on the `0.23` release train. See the [0.23 migration notes](../../docs/COMPATIBILITY.md#023-release-train).
+Use Rust 1.97.1 or newer and keep all `dear-*` dependencies on the `0.24` release train. See the [0.24 migration notes](../../docs/COMPATIBILITY.md#024-release-train).
 
 | Item              | Version |
 |-------------------|---------|
-| Crate             | 0.23.0  |
-| dear-imgui-rs     | 0.23.0  |
-| dear-imguizmo-sys | 0.23.0  |
+| Crate             | 0.24.0  |
+| dear-imgui-rs     | 0.24.0  |
+| dear-imguizmo-sys | 0.24.0  |
 
 ### WASM (WebAssembly) support
 
@@ -38,8 +38,8 @@ For the experimental `wasm32-unknown-unknown` target, enable `wasm` on both dire
 
 ```toml
 [dependencies]
-dear-imgui-rs = { version = "0.23", features = ["wasm"] }
-dear-imguizmo = { version = "0.23", features = ["wasm"] }
+dear-imgui-rs = { version = "0.24", features = ["wasm"] }
+dear-imguizmo = { version = "0.24", features = ["wasm"] }
 ```
 
 From the matching workspace checkout, build the demo and its `imgui-sys-v1` provider with the checked-in bindings.
@@ -50,7 +50,7 @@ cargo run -p xtask -- build-cimgui-provider
 python -m http.server -d target/web-demo 8080
 ```
 
-The 0.23 browser application uses `WasmProviderAllocator` and imports the provider's memory and function table. Rebuild and deploy both modules together when upgrading from 0.22. See the [tool versions and local demo](../../docs/WASM.md#local-demo) and [application setup](../../docs/WASM.md#runtime-model).
+The 0.24 browser application uses `WasmProviderAllocator` and imports the provider's memory and function table. Rebuild and deploy both modules together when upgrading from 0.22. See the [tool versions and local demo](../../docs/WASM.md#local-demo) and [application setup](../../docs/WASM.md#runtime-model).
 
 ## Features
 
@@ -66,8 +66,8 @@ Use compatible stable requirements:
 
 ```toml
 [dependencies]
-dear-imgui-rs = "0.23"
-dear-imguizmo = "0.23"
+dear-imgui-rs = "0.24"
+dear-imguizmo = "0.24"
 glam = "0.34"
 ```
 

@@ -109,11 +109,11 @@ fn upstream_configuration_defaults_remain_representable() {
     editor.set_tab_size(255).unwrap();
     assert_eq!(editor.tab_size(), 255);
 
-    assert!(editor.is_find_replace_enabled());
     assert!(editor.shows_current_line_highlight());
-    editor.set_find_replace_enabled(false);
+    assert!(editor.uses_short_tabs());
+    editor.set_short_tabs(false);
     editor.set_show_current_line_highlight(false);
-    assert!(!editor.is_find_replace_enabled());
+    assert!(!editor.uses_short_tabs());
     assert!(!editor.shows_current_line_highlight());
     assert!(editor.set_tab_size(256).is_err());
     assert!(editor.set_tab_size(usize::MAX).is_err());
@@ -135,6 +135,9 @@ fn registry_resolves_builtin_names_and_case_sensitive_extensions() {
             (".jl", Language::Julia),
             (".wgsl", Language::Wgsl),
             (".hpp", Language::Cpp),
+            (".js", Language::JavaScript),
+            (".sh", Language::Shell),
+            (".gcode", Language::Gcode),
         ] {
             scope.spawn(move || assert_eq!(Language::from_extension(extension), Some(language)));
         }
@@ -147,7 +150,12 @@ fn registry_resolves_builtin_names_and_case_sensitive_extensions() {
     for language in Language::ALL {
         editor.set_language(Some(language));
         assert_eq!(editor.language(), Some(language));
-        assert_eq!(editor.language_name().unwrap(), language.name());
+        let expected_definition_name = match language {
+            // Upstream TextEditorLanguages.h registers "G-code" while TextEditorGcode.h sets name = "Gcode".
+            Language::Gcode => "Gcode",
+            other => other.name(),
+        };
+        assert_eq!(editor.language_name().unwrap(), expected_definition_name);
         assert_eq!(Language::from_name(language.name()), Some(language));
     }
     assert_eq!(Language::from_name("julia"), None);
@@ -312,30 +320,20 @@ fn whole_word_boundaries_leave_punctuation_and_whitespace_in_place() {
     let context = Context::create();
     let mut editor = TextEditor::create(&context);
     editor.set_text("abc  !!def").unwrap();
+    assert_eq!(
+        editor.word_start(Position::new(0, 2)).unwrap(),
+        Position::new(0, 0)
+    );
+    assert_eq!(
+        editor.word_end(Position::new(0, 0)).unwrap(),
+        Position::new(0, 3)
+    );
     let whitespace = Position::new(0, 4);
-    assert_eq!(editor.word_start(whitespace).unwrap(), Position::new(0, 3));
-    assert_eq!(editor.word_end(whitespace).unwrap(), Position::new(0, 5));
-    assert_eq!(
-        editor.word_start_with_whole_word(whitespace, true).unwrap(),
-        whitespace
-    );
-    assert_eq!(
-        editor.word_end_with_whole_word(whitespace, true).unwrap(),
-        whitespace
-    );
+    assert_eq!(editor.word_start(whitespace).unwrap(), whitespace);
+    assert_eq!(editor.word_end(whitespace).unwrap(), whitespace);
     let punctuation = Position::new(0, 6);
-    assert_eq!(editor.word_start(punctuation).unwrap(), Position::new(0, 5));
-    assert_eq!(editor.word_end(punctuation).unwrap(), Position::new(0, 7));
-    assert_eq!(
-        editor
-            .word_start_with_whole_word(punctuation, true)
-            .unwrap(),
-        punctuation
-    );
-    assert_eq!(
-        editor.word_end_with_whole_word(punctuation, true).unwrap(),
-        punctuation
-    );
+    assert_eq!(editor.word_start(punctuation).unwrap(), punctuation);
+    assert_eq!(editor.word_end(punctuation).unwrap(), punctuation);
 }
 
 #[test]
@@ -885,5 +883,262 @@ fn fullwidth_range_endpoints_reserve_two_columns_in_the_editor() {
             }
         }
         assert_eq!(editor.text().unwrap(), text);
+    }
+}
+
+#[test]
+fn key_mappings_custom_function_and_transaction_aggregation_work() {
+    use dear_imgui_cte::{EditorFunction, KeyMapping, PaletteColor};
+    use dear_imgui_rs::{Key, KeyChord, KeyMods};
+    use std::{cell::RefCell, rc::Rc};
+
+    let mut context = render_context();
+    let mut editor = TextEditor::create(&context);
+    let mut mappings = editor.key_mappings().unwrap();
+    assert!(!mappings.entries().is_empty());
+
+    let custom_chord = KeyChord::new(Key::F13);
+    mappings.insert(custom_chord, false, EditorFunction::Custom);
+    mappings.remove_function(EditorFunction::OpenFindReplace);
+    editor.set_key_mappings(&mappings).unwrap();
+
+    let updated = editor.key_mappings().unwrap();
+    assert!(updated.entries().contains(&KeyMapping::new(
+        custom_chord,
+        false,
+        EditorFunction::Custom
+    )));
+    assert!(
+        !updated
+            .entries()
+            .iter()
+            .any(|entry| entry.function == EditorFunction::OpenFindReplace)
+    );
+
+    let fired: Rc<RefCell<Vec<KeyChord>>> = Rc::new(RefCell::new(Vec::new()));
+    let fired_cb = Rc::clone(&fired);
+    editor
+        .set_custom_function_callback(move |chord| {
+            fired_cb.borrow_mut().push(chord);
+        })
+        .unwrap();
+
+    render_editor_host(&mut context, &mut editor, None);
+    editor.focus();
+    render_editor_host(&mut context, &mut editor, None);
+    context.io_mut().add_focus_event(true);
+    context.io_mut().add_key_event(Key::F13, true);
+    render_editor_host(&mut context, &mut editor, None);
+    context.io_mut().add_key_event(Key::F13, false);
+    render_editor_host(&mut context, &mut editor, None);
+    assert_eq!(fired.borrow().as_slice(), &[custom_chord]);
+
+    editor.reset_key_mappings().unwrap();
+    assert!(
+        editor
+            .key_mappings()
+            .unwrap()
+            .entries()
+            .iter()
+            .any(|entry| entry.function == EditorFunction::OpenFindReplace)
+    );
+
+    editor.set_language(Some(Language::Cpp));
+    editor.set_text("std::vector").unwrap();
+    render_editor_host(&mut context, &mut editor, None);
+    assert_eq!(
+        editor.color_at(Position::new(0, 3)).unwrap(),
+        PaletteColor::QualifiedSeparator
+    );
+    assert!(editor.is_valid_position(Position::new(0, 5)));
+    assert!(!editor.is_valid_position(Position::new(10, 0)));
+    assert_eq!(
+        editor.normalize_position(Position::new(10, 50)),
+        Position::new(0, 11)
+    );
+
+    editor.aggregate_transactions(|editor| {
+        editor
+            .insert_section_text(Position::new(0, 11), "<int>")
+            .unwrap();
+        editor.aggregate_transactions(|editor| {
+            editor
+                .insert_section_text(Position::new(0, 16), " v;")
+                .unwrap();
+        });
+    });
+    assert_eq!(editor.text().unwrap(), "std::vector<int> v;");
+    editor.undo();
+    assert_eq!(editor.text().unwrap(), "std::vector");
+
+    editor.replace_all_text("int x = 1;").unwrap();
+    assert_eq!(editor.text().unwrap(), "int x = 1;");
+    assert!(editor.can_undo());
+
+    editor.set_find_caps_button_label("Case").unwrap();
+    editor.set_find_whole_word_button_label("Word").unwrap();
+    editor.set_find_close_button_label("Close").unwrap();
+
+    let mut diff = dear_imgui_cte::TextDiff::create(&context);
+    assert!(diff.uses_short_tabs());
+    diff.set_short_tabs(false);
+    assert!(!diff.uses_short_tabs());
+
+    let _ = KeyMods::CTRL;
+}
+
+#[test]
+fn key_mappings_defaults_binds_target_context_and_bridge_rejects_invalid_chords() {
+    use dear_imgui_cte::{EditorFunction, KeyMappings};
+    use dear_imgui_cte_sys as cte_sys;
+    use dear_imgui_rs::{Key, KeyChord, KeyMods};
+
+    let mut mac_ctx = render_context();
+    mac_ctx.io_mut().set_config_macosx_behaviors(true);
+
+    let mut win_ctx = render_context();
+    win_ctx.io_mut().set_config_macosx_behaviors(false);
+
+    // Even with win_ctx created most recently, KeyMappings::defaults(&mac_ctx) must bind mac_ctx.
+    let mac_defaults = KeyMappings::defaults(&mac_ctx).unwrap();
+    let win_defaults = KeyMappings::defaults(&win_ctx).unwrap();
+    let mac_autocomplete = mac_defaults
+        .entries()
+        .iter()
+        .find(|entry| entry.function == EditorFunction::TriggerAutoComplete)
+        .expect("mac defaults include TriggerAutoComplete");
+    let win_autocomplete = win_defaults
+        .entries()
+        .iter()
+        .find(|entry| entry.function == EditorFunction::TriggerAutoComplete)
+        .expect("win defaults include TriggerAutoComplete");
+    assert_eq!(
+        mac_autocomplete.key_chord,
+        KeyChord::new(Key::Space).with_mods(KeyMods::SUPER)
+    );
+    assert_eq!(
+        win_autocomplete.key_chord,
+        KeyChord::new(Key::Space).with_mods(KeyMods::CTRL)
+    );
+
+    // Defense-in-depth: raw sys bridge must reject invalid ImGuiKeyChords as well.
+    unsafe {
+        let raw = cte_sys::dear_imgui_cte_key_mappings_create_empty();
+        assert!(!raw.is_null());
+        assert_eq!(cte_sys::dear_imgui_cte_key_mappings_count(raw), 0);
+        for invalid in [
+            0,
+            dear_imgui_rs::sys::ImGuiMod_Ctrl | dear_imgui_rs::sys::ImGuiMod_Shift,
+            99999,
+        ] {
+            assert_eq!(
+                cte_sys::dear_imgui_cte_key_mappings_insert(raw, invalid, false, cte_sys::custom),
+                cte_sys::DearImGuiCteStatus_InvalidValue
+            );
+        }
+        assert_eq!(cte_sys::dear_imgui_cte_key_mappings_count(raw), 0);
+        cte_sys::dear_imgui_cte_key_mappings_destroy(raw);
+    }
+}
+
+#[test]
+fn transaction_aggregation_cancels_on_undo_redo_and_unwind_without_stale_cursors() {
+    let mut context = render_context();
+    let mut editor = TextEditor::create(&context);
+    editor.set_text("line0\nline1\nline2").unwrap();
+    editor.set_cursor(Position::new(2, 5)).unwrap();
+    editor
+        .insert_section_text(Position::new(2, 5), "X")
+        .unwrap();
+    editor
+        .insert_section_text(Position::new(2, 6), "Y")
+        .unwrap();
+    assert_eq!(editor.undo_index(), 2);
+
+    // Reproduces the upstream stale-aggregationBefore hazard: undo rewinds undoIndex while
+    // aggregating, then replace_all_text shrinks the document from 3 lines to 1 line and further
+    // edits push undoIndex past the old aggregationIndex. Cancelling aggregation on undo prevents
+    // EndTransactionAggregation from attaching out-of-bounds line-2 cursors to the 1-line document.
+    editor.aggregate_transactions(|editor| {
+        editor.undo();
+        editor.undo();
+        editor.replace_all_text("a").unwrap();
+        editor
+            .insert_section_text(Position::new(0, 1), "b")
+            .unwrap();
+        editor
+            .insert_section_text(Position::new(0, 2), "c")
+            .unwrap();
+    });
+    assert_eq!(editor.text().unwrap(), "abc");
+    editor.undo();
+    assert_eq!(editor.text().unwrap(), "ab");
+    assert_eq!(editor.line_count(), 1);
+    assert!(editor.is_valid_position(editor.main_cursor_position()));
+    editor
+        .insert_section_text(Position::new(0, 2), "!")
+        .unwrap();
+    assert_eq!(editor.text().unwrap(), "ab!");
+    render_editor_host(&mut context, &mut editor, None);
+
+    // Panic unwind inside aggregate_transactions must cancel native aggregation so later edits
+    // are not accidentally merged with pre-panic edits.
+    editor.set_text("base").unwrap();
+    let panicked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        editor.aggregate_transactions(|editor| {
+            editor
+                .insert_section_text(Position::new(0, 4), "_one")
+                .unwrap();
+            panic!("abort aggregation scope");
+        });
+    }));
+    assert!(panicked.is_err());
+    editor
+        .insert_section_text(Position::new(0, 8), "_two")
+        .unwrap();
+    assert_eq!(editor.text().unwrap(), "base_one_two");
+    editor.undo();
+    assert_eq!(editor.text().unwrap(), "base_one");
+    editor.undo();
+    assert_eq!(editor.text().unwrap(), "base");
+}
+
+#[test]
+fn visual_position_queries_respect_layout_ready_and_gcode_name_round_trips() {
+    let mut context = render_context();
+    let mut editor = TextEditor::create(&context);
+    editor.set_text("hello world").unwrap();
+
+    // Before first visible render, visual layout queries return safe defaults.
+    assert!(!editor.is_valid_visual_position(VisualPosition::new(0, 0)));
+    assert_eq!(
+        editor.normalize_visual_position(VisualPosition::new(5, 5)),
+        VisualPosition::default()
+    );
+
+    render_editor_host(&mut context, &mut editor, None);
+    assert!(editor.is_valid_visual_position(VisualPosition::new(0, 0)));
+    assert_eq!(
+        editor.normalize_visual_position(VisualPosition::new(5, 50)),
+        VisualPosition::new(0, 11)
+    );
+
+    // After document invalidation and before next render, stale typeSetter rows are not exposed.
+    editor.set_text("x").unwrap();
+    assert!(!editor.is_valid_visual_position(VisualPosition::new(0, 5)));
+    assert_eq!(
+        editor.normalize_visual_position(VisualPosition::new(0, 5)),
+        VisualPosition::default()
+    );
+
+    // Every built-in language's editor.language_name() round-trips through Language::from_name.
+    for language in Language::ALL {
+        editor.set_language(Some(language));
+        let reported = editor.language_name().unwrap();
+        assert_eq!(
+            Language::from_name(&reported),
+            Some(language),
+            "Language::from_name({reported:?}) should round-trip to {language:?}"
+        );
     }
 }

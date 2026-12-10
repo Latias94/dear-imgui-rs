@@ -12,7 +12,7 @@ use crate::input::MouseButton;
 use crate::sys;
 use crate::ui::Ui;
 
-/// # Tooltip Widgets
+/// # Tooltips and Item Queries
 impl Ui {
     /// Construct a tooltip window that can have any kind of content.
     ///
@@ -107,10 +107,7 @@ impl Ui {
             }
         });
     }
-}
 
-/// # Item/Widget Utilities and Query Functions
-impl Ui {
     /// Returns true if the last item is being hovered by mouse (and usable).
     /// This is typically used to show tooltips.
     #[doc(alias = "IsItemHovered")]
@@ -137,6 +134,12 @@ impl Ui {
     #[doc(alias = "IsItemFocused")]
     pub fn is_item_focused(&self) -> bool {
         self.run_with_bound_context(|| unsafe { sys::igIsItemFocused() })
+    }
+
+    /// Returns true if the last item is disabled (e.g. inside a `begin_disabled` block).
+    #[doc(alias = "IsItemDisabled")]
+    pub fn is_item_disabled(&self) -> bool {
+        self.run_with_bound_context(|| unsafe { sys::igIsItemDisabled() })
     }
 
     /// Returns true if the last item was just clicked.
